@@ -26,11 +26,11 @@ export function StudentSearch() {
   return (
     <Layout back="/" title="ค้นหางานค้าง">
       <div className="mb-5">
-        <h2 className="text-2xl font-semibold tracking-tight text-neutral-900">ดูงานที่ยังไม่ส่ง</h2>
-        <p className="mt-1 text-sm text-neutral-500">พิมพ์ชื่อหรือรหัสนักเรียน แล้วเลือกชื่อ</p>
+        <h2 className="text-2xl font-bold tracking-tight text-neutral-900">ดูงานที่ยังไม่ส่ง</h2>
+        <p className="mt-1 text-sm text-neutral-600">พิมพ์ชื่อหรือรหัสนักเรียน แล้วเลือกชื่อ</p>
       </div>
       <div className="relative mb-4">
-        <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-indigo-400" />
+        <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-indigo-600" />
         <input autoFocus className={inputCls + ' pl-10'} placeholder="เช่น สิริชัย หรือ 4022" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <ErrorBox error={error} onRetry={reload} />
@@ -45,9 +45,9 @@ export function StudentSearch() {
               {results.map((s) => (
                 <li key={s.id}>
                   <button onClick={() => nav(`/s/${encodeURIComponent(s.id)}`)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-neutral-50">
-                    <span className="flex-1 text-[15px] text-neutral-900">{s.name}</span>
-                    <span className="text-xs text-neutral-400">{s.classroom} · {s.no}</span>
-                    <Icon name="chevron" className="h-4 w-4 text-neutral-300" />
+                    <span className="flex-1 text-base text-neutral-900">{s.name}</span>
+                    <span className="text-sm text-neutral-500">{s.classroom} · {s.no}</span>
+                    <Icon name="chevron" className="h-4 w-4 text-neutral-400" />
                   </button>
                 </li>
               ))}
@@ -89,8 +89,8 @@ export function StudentWork() {
   return (
     <Layout back="/find" title={student.name}>
       <div className="mb-5">
-        <h2 className="text-2xl font-semibold tracking-tight text-neutral-900">{student.name}</h2>
-        <p className="mt-1 text-sm text-neutral-500">
+        <h2 className="text-2xl font-bold tracking-tight text-neutral-900">{student.name}</h2>
+        <p className="mt-1 text-sm text-neutral-600">
           {[student.classroom, `เลขที่ ${student.no}`, student.code && `รหัส ${student.code}`, `${rooms.length} วิชา`].filter(Boolean).join(' · ')}
         </p>
       </div>
@@ -102,8 +102,8 @@ export function StudentWork() {
           ['ส่งแล้ว', done.length, 'bg-emerald-100/70 text-emerald-700'],
         ].map(([l, n, c]) => (
           <div key={l} className={`rounded-2xl px-3.5 py-3 ${c}`}>
-            <p className="text-xs font-medium">{l}</p>
-            <p className="text-2xl font-semibold tabular-nums">{n}</p>
+            <p className="text-sm font-medium">{l}</p>
+            <p className="text-2xl font-bold tabular-nums">{n}</p>
           </div>
         ))}
       </div>
@@ -122,7 +122,7 @@ export function StudentWork() {
 
       {done.length > 0 && (
         <>
-          <button onClick={() => setShowDone((v) => !v)} className="mb-2 flex items-center gap-1 px-1 text-xs font-medium uppercase tracking-wider text-neutral-400 hover:text-neutral-600">
+          <button onClick={() => setShowDone((v) => !v)} className="mb-2 flex items-center gap-1 px-1 text-sm font-medium uppercase tracking-wider text-neutral-500 hover:text-neutral-700">
             <Icon name="chevron" className={`h-3.5 w-3.5 transition ${showDone ? 'rotate-90' : ''}`} /> ส่งแล้ว {done.length}
           </button>
           {showDone && (
@@ -150,8 +150,8 @@ function WorkRow({ a }) {
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-medium text-neutral-900">{a.title}</p>
-        <p className="truncate text-xs text-neutral-500">
+        <p className="truncate text-base font-semibold text-neutral-900">{a.title}</p>
+        <p className="text-sm leading-snug text-neutral-600">
           <span className={`font-medium ${tint(a.room.subject).text}`}>{a.room.subject}</span> · {a.dueDate ? `ส่ง ${thaiDate(a.dueDate)}` : `สั่ง ${thaiDate(a.createdAt)}`}
         </p>
       </div>

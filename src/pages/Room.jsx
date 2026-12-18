@@ -33,9 +33,9 @@ export default function Room() {
           <div className={`-mx-4 -mt-6 mb-6 bg-gradient-to-b px-4 pb-5 pt-6 ${tint(room.subject).hero}`}>
             <div className="flex items-center gap-3">
               <SubjectMark name={room.subject} size="h-12 w-12 text-lg" />
-              <h2 className="text-2xl font-semibold tracking-tight text-neutral-900">{room.subject}</h2>
+              <h2 className="text-2xl font-bold tracking-tight text-neutral-900">{room.subject}</h2>
             </div>
-            <p className="mt-2 text-sm text-neutral-600">
+            <p className="mt-2 text-sm text-neutral-700">
               {[room.classroom, room.teacher && `ครู${room.teacher.replace(/^ครู/, '')}`].filter(Boolean).join(' · ')}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -66,7 +66,7 @@ export default function Room() {
             room.assignments.length === 0 ? (
               <Empty>
                 ยังไม่มีงานในห้องนี้
-                {!auth.canEdit && <span className="mt-1 block text-xs">ครูกด “ดูอย่างเดียว” แล้วใส่รหัสผ่านเพื่อเพิ่มงาน</span>}
+                {!auth.canEdit && <span className="mt-1 block text-sm">ครูกด “ดูอย่างเดียว” แล้วใส่รหัสผ่านเพื่อเพิ่มงาน</span>}
               </Empty>
             ) : (
               <Card className="divide-y divide-neutral-100 p-0">
@@ -84,10 +84,10 @@ export default function Room() {
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
-                          <p className="truncate text-[15px] font-medium text-neutral-900">{a.title}</p>
+                          <p className="truncate text-base font-semibold text-neutral-900">{a.title}</p>
                           {done ? <Badge tone="green">ครบ</Badge> : due && <Badge tone={due.tone}>{due.label}</Badge>}
                         </div>
-                        <p className="mb-2 text-xs text-neutral-500">
+                        <p className="mb-2 text-sm text-neutral-600">
                           {a.dueDate ? `ส่ง ${thaiDate(a.dueDate)}` : `สั่ง ${thaiDate(a.createdAt)}`}
                           {a.images.length > 1 && ` · ${a.images.length} รูป`}
                         </p>
@@ -102,9 +102,9 @@ export default function Room() {
             <Card className="divide-y divide-neutral-100 p-0">
               {room.students.map((s) => (
                 <Link key={s.id} to={`/s/${encodeURIComponent(s.id)}`} className="flex items-center gap-3 px-4 py-3 text-sm first:rounded-t-2xl last:rounded-b-2xl hover:bg-neutral-50">
-                  <span className="w-6 text-right tabular-nums text-neutral-400">{s.no}</span>
+                  <span className="w-6 text-right tabular-nums text-neutral-500">{s.no}</span>
                   <span className="flex-1 text-neutral-800">{s.name}</span>
-                  <span className="text-xs text-neutral-400">{s.classroom}</span>
+                  <span className="text-sm text-neutral-500">{s.classroom}</span>
                 </Link>
               ))}
             </Card>

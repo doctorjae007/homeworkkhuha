@@ -33,16 +33,16 @@ export function Layout({ children, back, title, right }) {
       <header className="sticky top-0 z-20 border-b border-neutral-200/80 bg-white/85 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-2xl items-center gap-1 px-4">
           {back && (
-            <Link to={back} className="-ml-2 rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900" aria-label="ย้อนกลับ">
+            <Link to={back} className="-ml-2 rounded-lg p-2 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900" aria-label="ย้อนกลับ">
               <Icon name="back" className="h-5 w-5" />
             </Link>
           )}
-          <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-tight text-neutral-900">{title || 'ห้องการบ้าน'}</h1>
+          <h1 className="min-w-0 flex-1 truncate text-base font-semibold tracking-tight text-neutral-900">{title || 'ห้องการบ้าน'}</h1>
           {right}
         </div>
       </header>
       {DEMO && (
-        <div className="border-b border-amber-100 bg-amber-50/70 px-4 py-1.5 text-center text-xs text-amber-700">
+        <div className="border-b border-amber-100 bg-amber-50/70 px-4 py-1.5 text-center text-sm text-amber-700">
           โหมดทดลอง — ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น
         </div>
       )}
@@ -54,9 +54,9 @@ export function Layout({ children, back, title, right }) {
 export function Button({ variant = 'primary', className = '', ...props }) {
   const styles = {
     primary: 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/20 hover:bg-indigo-700 disabled:bg-indigo-200 disabled:shadow-none',
-    secondary: 'bg-white text-neutral-700 border border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 disabled:text-neutral-400',
+    secondary: 'bg-white text-neutral-700 border border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 disabled:text-neutral-500',
     danger: 'bg-white text-red-600 border border-neutral-200 hover:border-red-200 hover:bg-red-50 disabled:text-red-300',
-    ghost: 'text-neutral-600 hover:bg-neutral-100',
+    ghost: 'text-neutral-700 hover:bg-neutral-100',
   }
   return (
     <button
@@ -75,7 +75,7 @@ export function Section({ title, action, children, className = '' }) {
     <section className={className}>
       {(title || action) && (
         <div className="mb-2 flex items-center justify-between px-1">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-indigo-400">{title}</h3>
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-indigo-600">{title}</h3>
           {action}
         </div>
       )}
@@ -86,7 +86,7 @@ export function Section({ title, action, children, className = '' }) {
 
 export function Spinner({ label = 'กำลังโหลด' }) {
   return (
-    <div className="flex items-center justify-center gap-3 py-20 text-sm text-neutral-400">
+    <div className="flex items-center justify-center gap-3 py-20 text-sm text-neutral-500">
       <span className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-500" />
       {label}
     </div>
@@ -94,7 +94,7 @@ export function Spinner({ label = 'กำลังโหลด' }) {
 }
 
 export function Empty({ children }) {
-  return <div className="rounded-2xl border border-dashed border-neutral-200 px-4 py-12 text-center text-sm text-neutral-400">{children}</div>
+  return <div className="rounded-2xl border border-dashed border-neutral-200 px-4 py-12 text-center text-sm text-neutral-500">{children}</div>
 }
 
 export function ErrorBox({ error, onRetry }) {
@@ -114,15 +114,15 @@ export function ErrorBox({ error, onRetry }) {
 export function Field({ label, hint, children }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm text-neutral-600">{label}</span>
+      <span className="mb-1.5 block text-sm text-neutral-700">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-neutral-400">{hint}</span>}
+      {hint && <span className="mt-1 block text-sm text-neutral-500">{hint}</span>}
     </label>
   )
 }
 
 export const inputCls =
-  'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-base text-neutral-900 placeholder:text-neutral-400 transition focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-100'
+  'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-base text-neutral-900 placeholder:text-neutral-500 transition focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-100'
 
 export function Progress({ value, total }) {
   const pct = total ? Math.round((value / total) * 100) : 0
@@ -131,7 +131,7 @@ export function Progress({ value, total }) {
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-100">
         <div className={`h-full rounded-full transition-all ${pct === 100 ? 'bg-emerald-500' : 'bg-gradient-to-r from-indigo-500 to-violet-500'}`} style={{ width: pct + '%' }} />
       </div>
-      <span className="text-xs tabular-nums text-neutral-500">
+      <span className="text-sm tabular-nums text-neutral-600">
         {value}/{total}
       </span>
     </div>
@@ -146,7 +146,7 @@ export function Badge({ tone = 'slate', children }) {
     green: 'bg-emerald-100 text-emerald-700',
     indigo: 'bg-indigo-50 text-indigo-700',
   }
-  return <span className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>
+  return <span className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-sm font-medium ${tones[tone]}`}>{children}</span>
 }
 
 export function Modal({ open, onClose, title, children }) {
@@ -194,7 +194,7 @@ export function EditToggle({ auth }) {
 
   if (auth.canEdit)
     return (
-      <button onClick={auth.lock} className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700" title="กดเพื่อออกจากโหมดแก้ไข">
+      <button onClick={auth.lock} className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-sm font-medium text-white hover:bg-indigo-700" title="กดเพื่อออกจากโหมดแก้ไข">
         <Icon name="unlock" className="h-3.5 w-3.5" /> แก้ไขได้
       </button>
     )
@@ -216,12 +216,12 @@ export function EditToggle({ auth }) {
 
   return (
     <>
-      <button onClick={() => setOpen(true)} className="flex items-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-50">
+      <button onClick={() => setOpen(true)} className="flex items-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50">
         <Icon name="lock" className="h-3.5 w-3.5" /> ดูอย่างเดียว
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title="เข้าสู่โหมดแก้ไข">
         <form onSubmit={submit} className="space-y-3">
-          <p className="text-sm text-neutral-500">ใส่รหัสผ่านของห้องนี้ (ครูที่สร้างห้องเป็นผู้ตั้ง) เพื่อเพิ่มงานและติกการส่งงาน</p>
+          <p className="text-sm text-neutral-600">ใส่รหัสผ่านของห้องนี้ (ครูที่สร้างห้องเป็นผู้ตั้ง) เพื่อเพิ่มงานและติกการส่งงาน</p>
           <input autoFocus type="password" className={inputCls} placeholder="รหัสผ่านห้อง" value={pw} onChange={(e) => setPw(e.target.value)} />
           <ErrorBox error={err} />
           <div className="flex gap-2">
@@ -264,7 +264,7 @@ export function Tabs({ value, onChange, items, className = 'mb-4' }) {
         <button
           key={k}
           onClick={() => onChange(k)}
-          className={`flex-1 rounded-lg py-1.5 text-sm transition ${value === k ? 'bg-white font-medium text-indigo-700 shadow-sm shadow-indigo-900/5' : 'text-neutral-500 hover:text-neutral-700'}`}
+          className={`flex-1 rounded-lg py-1.5 text-sm transition ${value === k ? 'bg-white font-medium text-indigo-700 shadow-sm shadow-indigo-900/5' : 'text-neutral-600 hover:text-neutral-700'}`}
         >
           {l}
         </button>

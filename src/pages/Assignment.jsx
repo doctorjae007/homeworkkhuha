@@ -95,15 +95,15 @@ export default function Assignment() {
   return (
     <Layout back={`/room/${roomId}`} title={room.subject} right={<EditToggle auth={auth} />}>
       <div className="mb-6">
-        <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-medium ${tint(room.subject).soft}`}>{[room.subject, room.classroom].filter(Boolean).join(' · ')}</span>
+        <span className={`inline-block rounded-md px-2 py-0.5 text-sm font-medium ${tint(room.subject).soft}`}>{[room.subject, room.classroom].filter(Boolean).join(' · ')}</span>
         <div className="mt-2 flex items-start justify-between gap-3">
-          <h2 className="text-2xl font-semibold tracking-tight text-neutral-900">{a.title}</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-neutral-900">{a.title}</h2>
           {due && <span className="mt-1.5"><Badge tone={due.tone}>{due.label}</Badge></span>}
         </div>
-        <p className="mt-1 text-sm text-neutral-500">
+        <p className="mt-1 text-sm text-neutral-600">
           {a.dueDate && <>กำหนดส่ง {thaiDate(a.dueDate)} · </>}สั่ง {thaiDate(a.createdAt)}
         </p>
-        {a.description && <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-neutral-700">{a.description}</p>}
+        {a.description && <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed text-neutral-700">{a.description}</p>}
 
         {a.images.length > 0 && (
           <div className={`mt-4 grid gap-2 ${a.images.length === 1 ? 'grid-cols-1' : 'grid-cols-3'}`}>
@@ -129,12 +129,12 @@ export default function Assignment() {
 
       <div className="mb-4 grid grid-cols-2 gap-2">
         <div className="rounded-2xl bg-emerald-100/70 px-4 py-3">
-          <p className="text-xs font-medium text-emerald-700">ส่งแล้ว</p>
-          <p className="text-2xl font-semibold tabular-nums text-emerald-700">{doneCount}</p>
+          <p className="text-sm font-medium text-emerald-700">ส่งแล้ว</p>
+          <p className="text-2xl font-bold tabular-nums text-emerald-700">{doneCount}</p>
         </div>
         <div className="rounded-2xl bg-rose-100/70 px-4 py-3">
-          <p className="text-xs font-medium text-rose-700">ยังไม่ส่ง</p>
-          <p className="text-2xl font-semibold tabular-nums text-rose-700">{students.length - doneCount}</p>
+          <p className="text-sm font-medium text-rose-700">ยังไม่ส่ง</p>
+          <p className="text-2xl font-bold tabular-nums text-rose-700">{students.length - doneCount}</p>
         </div>
       </div>
       <div className="mb-5 px-1"><Progress value={doneCount} total={students.length} /></div>
@@ -151,7 +151,7 @@ export default function Assignment() {
           )
         )}
       </div>
-      {!auth.canEdit && <p className="mb-3 px-1 text-xs text-neutral-400">ดูอย่างเดียว — ครูใส่รหัสผ่านเพื่อติกการส่งงาน</p>}
+      {!auth.canEdit && <p className="mb-3 px-1 text-sm text-neutral-500">ดูอย่างเดียว — ครูใส่รหัสผ่านเพื่อติกการส่งงาน</p>}
 
       <Card className="divide-y divide-neutral-100 p-0">
         {shown.map((s) => {
@@ -164,14 +164,14 @@ export default function Assignment() {
               <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition ${done ? 'bg-emerald-500 text-white' : 'border border-neutral-300 bg-white'}`}>
                 {done && <Icon name="check" className="h-3.5 w-3.5" />}
               </span>
-              <span className="w-6 text-right tabular-nums text-neutral-400">{s.no}</span>
-              <span className={`flex-1 ${done ? 'text-neutral-900' : 'text-neutral-600'}`}>{s.name}</span>
-              <span className={`text-xs ${done ? 'text-emerald-600' : 'text-rose-400'}`}>{done ? 'ส่งแล้ว' : 'ยังไม่ส่ง'}</span>
+              <span className="w-6 text-right tabular-nums text-neutral-500">{s.no}</span>
+              <span className={`flex-1 ${done ? 'text-neutral-900' : 'text-neutral-700'}`}>{s.name}</span>
+              <span className={`text-sm ${done ? 'text-emerald-600' : 'text-rose-600'}`}>{done ? 'ส่งแล้ว' : 'ยังไม่ส่ง'}</span>
             </Row>
           )
         })}
         {shown.length === 0 && (
-          <p className="p-8 text-center text-sm text-neutral-400">{filter === 'todo' ? 'ส่งครบทุกคนแล้ว' : 'ไม่มีรายชื่อ'}</p>
+          <p className="p-8 text-center text-sm text-neutral-500">{filter === 'todo' ? 'ส่งครบทุกคนแล้ว' : 'ไม่มีรายชื่อ'}</p>
         )}
       </Card>
 

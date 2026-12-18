@@ -1,7 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "IBM Plex Sans Thai", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Noto Sans Thai Looped", "Noto Sans Thai", ui-sans-serif, system-ui, sans-serif;
 }
 
-html { -webkit-tap-highlight-color: transparent; }
+/* ขยายตัวอักษรทั้งเว็บ (ฐาน 17px) ให้อ่านง่ายบนมือถือ */
+html {
+  font-size: 106.25%;
+  -webkit-tap-highlight-color: transparent;
+}
+body { line-height: 1.6; }

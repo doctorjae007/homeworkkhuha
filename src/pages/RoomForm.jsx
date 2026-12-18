@@ -88,7 +88,7 @@ export default function RoomForm() {
   if (editing && !auth.canEdit)
     return (
       <Layout back={`/room/${roomId}`} title="แก้ไขห้อง">
-        <Card className="text-center text-neutral-600">ต้องเข้าโหมดแก้ไขก่อน (กด 🔒 ที่หน้าห้อง)</Card>
+        <Card className="text-center text-neutral-700">ต้องเข้าโหมดแก้ไขก่อน (กด 🔒 ที่หน้าห้อง)</Card>
       </Layout>
     )
 
@@ -117,7 +117,7 @@ export default function RoomForm() {
           <Card className="space-y-3">
             <div>
               <h3 className="font-medium text-neutral-900">รายชื่อนักเรียน</h3>
-              <p className="text-sm text-neutral-500">เลือกห้องเรียนเพื่อดึงรายชื่อ แล้วติกเฉพาะคนที่เรียนวิชานี้</p>
+              <p className="text-sm text-neutral-600">เลือกห้องเรียนเพื่อดึงรายชื่อ แล้วติกเฉพาะคนที่เรียนวิชานี้</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {['', ...classrooms].map((c) => (
@@ -136,7 +136,7 @@ export default function RoomForm() {
 
           <Card className="space-y-3">
             <h3 className="font-medium text-neutral-900">{editing ? 'เปลี่ยนรหัสผ่านห้อง (ไม่บังคับ)' : 'รหัสผ่านสำหรับแก้ไข *'}</h3>
-            <p className="text-sm text-neutral-500">คนทั่วไปเข้ามาดูได้อย่างเดียว ต้องใช้รหัสนี้จึงจะเพิ่มงาน/ติกส่งงานได้</p>
+            <p className="text-sm text-neutral-600">คนทั่วไปเข้ามาดูได้อย่างเดียว ต้องใช้รหัสนี้จึงจะเพิ่มงาน/ติกส่งงานได้</p>
             <div className="grid grid-cols-2 gap-3">
               <input type="password" className={inputCls} required={!editing} minLength={4} placeholder="รหัสผ่าน" value={form.password} onChange={set('password')} />
               <input type="password" className={inputCls} required={!editing || !!form.password} placeholder="ยืนยันรหัสผ่าน" value={form.password2} onChange={set('password2')} />

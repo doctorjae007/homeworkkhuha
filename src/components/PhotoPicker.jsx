@@ -37,14 +37,14 @@ export default function PhotoPicker({ photos, onChange }) {
         </button>
         <button type="button" onClick={() => galleryRef.current.click()}
           className="flex flex-col items-center gap-1 rounded-2xl border border-dashed border-neutral-300 bg-white py-5 text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-50">
-          <Icon name="image" className="h-6 w-6 text-neutral-500" />
+          <Icon name="image" className="h-6 w-6 text-neutral-600" />
           <span className="text-sm font-medium">เลือกจากคลังรูป</span>
         </button>
       </div>
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => addFiles([...e.target.files])} />
       <input ref={galleryRef} type="file" accept="image/*" multiple hidden onChange={(e) => addFiles([...e.target.files])} />
 
-      {busy && <p className="mt-2 text-sm text-neutral-500">กำลังเตรียมรูป...</p>}
+      {busy && <p className="mt-2 text-sm text-neutral-600">กำลังเตรียมรูป...</p>}
 
       {photos.length > 0 && (
         <div className="mt-3 grid grid-cols-3 gap-2">

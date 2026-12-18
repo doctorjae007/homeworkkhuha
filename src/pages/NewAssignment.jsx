@@ -35,7 +35,7 @@ export default function NewAssignment() {
   if (!auth.canEdit)
     return (
       <Layout back={`/room/${roomId}`} title="เพิ่มงาน">
-        <Card className="text-center text-neutral-600">ต้องเข้าโหมดแก้ไขก่อน (กด 🔒 ที่หน้าห้อง)</Card>
+        <Card className="text-center text-neutral-700">ต้องเข้าโหมดแก้ไขก่อน (กด 🔒 ที่หน้าห้อง)</Card>
       </Layout>
     )
 

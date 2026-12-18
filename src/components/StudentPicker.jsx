@@ -32,15 +32,15 @@ export default function StudentPicker({ students, selected, onChange }) {
           <li key={s.id}>
             <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-neutral-50">
               <input type="checkbox" className="h-5 w-5 accent-indigo-600" checked={sel.has(s.id)} onChange={() => toggle(s.id)} />
-              <span className="w-8 text-sm tabular-nums text-neutral-500">{s.no}</span>
+              <span className="w-8 text-sm tabular-nums text-neutral-600">{s.no}</span>
               <span className="flex-1">{s.name}</span>
-              <span className="text-xs text-neutral-400">{s.classroom}</span>
+              <span className="text-sm text-neutral-500">{s.classroom}</span>
             </label>
           </li>
         ))}
-        {shown.length === 0 && <li className="p-4 text-center text-sm text-neutral-500">ไม่พบรายชื่อ</li>}
+        {shown.length === 0 && <li className="p-4 text-center text-sm text-neutral-600">ไม่พบรายชื่อ</li>}
       </ul>
-      <div className="border-t border-neutral-200 px-3 py-2 text-sm text-neutral-600">เลือกแล้ว {selected.length} คน</div>
+      <div className="border-t border-neutral-200 px-3 py-2 text-sm text-neutral-700">เลือกแล้ว {selected.length} คน</div>
     </div>
   )
 }

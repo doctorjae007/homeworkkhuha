@@ -33,7 +33,7 @@ export default function Home() {
         <span className="pointer-events-none absolute -bottom-12 right-10 h-28 w-28 rounded-full bg-white/10" />
         <p className="text-lg font-semibold">ดูงานค้างของนักเรียน</p>
         <p className="mt-0.5 text-sm text-white/80">พิมพ์ชื่อ แล้วเห็นงานที่ยังไม่ส่งจากทุกวิชา</p>
-        <div className="mt-4 flex items-center gap-2 rounded-xl bg-white/95 px-3.5 py-2.5 text-sm text-neutral-400 transition group-hover:bg-white">
+        <div className="mt-4 flex items-center gap-2 rounded-xl bg-white/95 px-3.5 py-2.5 text-sm text-neutral-500 transition group-hover:bg-white">
           <Icon name="search" className="h-[18px] w-[18px] text-indigo-500" /> พิมพ์ชื่อนักเรียน…
         </div>
       </Link>
@@ -53,15 +53,15 @@ export default function Home() {
               <Link key={r.roomId} to={`/room/${r.roomId}`} className="group flex items-center gap-3 px-4 py-3.5 first:rounded-t-2xl last:rounded-b-2xl hover:bg-indigo-50/40">
                 <SubjectMark name={r.subject} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-medium text-neutral-900">{r.subject}</p>
-                  <p className="truncate text-xs text-neutral-500">
+                  <p className="truncate text-base font-semibold text-neutral-900">{r.subject}</p>
+                  <p className="truncate text-sm text-neutral-600">
                     {[r.classroom, r.teacher && `ครู${r.teacher.replace(/^ครู/, '')}`, `${r.studentCount} คน`].filter(Boolean).join(' · ')}
                   </p>
                 </div>
                 {r.assignmentCount > 0 && (
-                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-600">{r.assignmentCount} งาน</span>
+                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-sm font-medium text-indigo-600">{r.assignmentCount} งาน</span>
                 )}
-                <Icon name="chevron" className="h-4 w-4 text-neutral-300 group-hover:text-indigo-400" />
+                <Icon name="chevron" className="h-4 w-4 text-neutral-400 group-hover:text-indigo-600" />
               </Link>
             ))}
           </Card>
