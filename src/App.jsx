@@ -1,0 +1,21 @@
+import { Route, Routes } from 'react-router-dom'
+import Home from './pages/Home'
+import RoomForm from './pages/RoomForm'
+import Room from './pages/Room'
+import NewAssignment from './pages/NewAssignment'
+import Assignment from './pages/Assignment'
+import { Layout } from './components/ui'
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/new" element={<RoomForm />} />
+      <Route path="/room/:roomId" element={<Room />} />
+      <Route path="/room/:roomId/edit" element={<RoomForm />} />
+      <Route path="/room/:roomId/new" element={<NewAssignment />} />
+      <Route path="/a/:assignmentId" element={<Assignment />} />
+      <Route path="*" element={<Layout back="/">ไม่พบหน้านี้</Layout>} />
+    </Routes>
+  )
+}

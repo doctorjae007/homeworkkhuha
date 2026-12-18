@@ -1,0 +1,402 @@
+/**
+ * ระบบห้องการบ้าน — Backend (Google Apps Script)
+ * ใช้ Google Sheet เป็นฐานข้อมูล และ Google Drive เก็บรูปงาน
+ *
+ * วิธีติดตั้งดูที่ README.md ของโปรเจค
+ *   1) เปิด Google Sheet → ส่วนขยาย → Apps Script → วางไฟล์นี้
+ *   2) เลือกฟังก์ชัน setup แล้วกด Run (ครั้งแรกจะขอสิทธิ์)
+ *   3) Deploy → New deployment → Web app
+ *        Execute as: Me      Who has access: Anyone
+ *   4) คัดลอก URL ที่ลงท้ายด้วย /exec ไปใส่ในไฟล์ .env ของเว็บ (VITE_API_URL)
+ */
+
+// ID ของ Google Sheet "บันทึกการบ้านคูหา"
+const SPREADSHEET_ID = '1_tzr6NGbhOUvmQBL1JSua2BnK_n4wKO0AgCJ7bCj2PM';
+
+function ss_() {
+  return SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActive();
+}
+
+const SHEETS = {
+  students: { name: 'Students', headers: ['ห้อง', 'เลขที่', 'ชื่อ-สกุล', 'รหัสนักเรียน'] },
+  rooms: { name: 'Rooms', headers: ['roomId', 'subject', 'teacher', 'classroom', 'studentIds', 'passwordHash', 'createdAt'] },
+  assignments: { name: 'Assignments', headers: ['assignmentId', 'roomId', 'title', 'description', 'dueDate', 'images', 'createdAt'] },
+  submissions: { name: 'Submissions', headers: ['assignmentId', 'studentId', 'submitted', 'updatedAt'] },
+};
+
+// ---------- ติดตั้งครั้งแรก ----------
+function setup() {
+  const ss = ss_();
+  Object.keys(SHEETS).forEach(function (k) {
+    const def = SHEETS[k];
+    let sh = ss.getSheetByName(def.name);
+    if (!sh) sh = ss.insertSheet(def.name);
+    if (sh.getLastRow() === 0) {
+      sh.appendRow(def.headers);
+      sh.setFrozenRows(1);
+      sh.getRange(1, 1, 1, def.headers.length).setFontWeight('bold');
+    }
+  });
+  getFolder_();
+  const def = ss.getSheetByName('Sheet1') || ss.getSheetByName('ชีต1');
+  if (def && def.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(def);
+  Logger.log('ติดตั้งเสร็จแล้ว โฟลเดอร์รูป: ' + getFolder_().getUrl());
+}
+
+function getFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('FOLDER_ID');
+  if (id) {
+    try { return DriveApp.getFolderById(id); } catch (e) { /* ถูกลบไปแล้ว สร้างใหม่ */ }
+  }
+  const folder = DriveApp.createFolder('ห้องการบ้าน - รูปงาน');
+  props.setProperty('FOLDER_ID', folder.getId());
+  return folder;
+}
+
+// ---------- HTTP ----------
+function doGet(e) {
+  if (e && e.parameter && e.parameter.action) return handle_(e.parameter);
+  return json_({ ok: true, message: 'Homework API is running' });
+}
+
+function doPost(e) {
+  let body = {};
+  try { body = JSON.parse(e.postData.contents || '{}'); } catch (err) { return json_({ ok: false, error: 'JSON ไม่ถูกต้อง' }); }
+  return handle_(body);
+}
+
+function handle_(p) {
+  try {
+    const fn = ACTIONS[p.action];
+    if (!fn) throw new Error('ไม่รู้จักคำสั่ง: ' + p.action);
+    const data = fn(p);
+    return json_({ ok: true, data: data });
+  } catch (err) {
+    return json_({ ok: false, error: String(err && err.message ? err.message : err) });
+  }
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// ---------- Sheet helpers ----------
+function sheet_(key) {
+  const sh = ss_().getSheetByName(SHEETS[key].name);
+  if (!sh) throw new Error('ไม่พบชีต ' + SHEETS[key].name + ' — กรุณารันฟังก์ชัน setup ก่อน');
+  return sh;
+}
+
+/** อ่านทั้งชีตเป็น array ของ object (key = header ใน SHEETS) พร้อมเลขแถว */
+function rows_(key) {
+  const sh = sheet_(key);
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  const headers = SHEETS[key].headers;
+  const values = sh.getRange(2, 1, last - 1, headers.length).getValues();
+  return values.map(function (r, i) {
+    const o = { _row: i + 2 };
+    headers.forEach(function (h, j) { o[h] = r[j]; });
+    return o;
+  });
+}
+
+function toRow_(key, obj) {
+  return SHEETS[key].headers.map(function (h) { return obj[h] === undefined ? '' : obj[h]; });
+}
+
+function withLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+function uid_(prefix) {
+  return prefix + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+}
+
+function hash_(text) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'hw::' + String(text), Utilities.Charset.UTF_8);
+  return bytes.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
+}
+
+function parseJson_(s, fallback) {
+  try { return s ? JSON.parse(s) : fallback; } catch (e) { return fallback; }
+}
+
+function iso_(v) {
+  if (v instanceof Date) return v.toISOString();
+  return v ? String(v) : '';
+}
+
+function dateOnly_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return v ? String(v) : '';
+}
+
+// ---------- Data ----------
+function students_() {
+  return rows_('students')
+    .filter(function (r) { return String(r['ชื่อ-สกุล']).trim() !== ''; })
+    .map(function (r) {
+      const classroom = String(r['ห้อง']).trim();
+      const no = r['เลขที่'] === '' ? '' : Number(r['เลขที่']);
+      const code = String(r['รหัสนักเรียน'] || '').trim();
+      return {
+        id: code || classroom + '#' + no,
+        classroom: classroom,
+        no: no,
+        name: String(r['ชื่อ-สกุล']).trim(),
+        code: code,
+      };
+    });
+}
+
+function publicRoom_(r) {
+  return {
+    roomId: r.roomId,
+    subject: r.subject,
+    teacher: r.teacher,
+    classroom: r.classroom,
+    studentIds: parseJson_(r.studentIds, []),
+    createdAt: iso_(r.createdAt),
+  };
+}
+
+function publicAssignment_(a) {
+  return {
+    assignmentId: a.assignmentId,
+    roomId: a.roomId,
+    title: a.title,
+    description: a.description,
+    dueDate: dateOnly_(a.dueDate),
+    images: parseJson_(a.images, []),
+    createdAt: iso_(a.createdAt),
+  };
+}
+
+function findRoom_(roomId) {
+  const r = rows_('rooms').filter(function (x) { return x.roomId === roomId; })[0];
+  if (!r) throw new Error('ไม่พบห้องนี้');
+  return r;
+}
+
+function requireRoomPassword_(roomId, password) {
+  const r = findRoom_(roomId);
+  if (!password || hash_(password) !== r.passwordHash) throw new Error('รหัสผ่านห้องไม่ถูกต้อง');
+  return r;
+}
+
+function submittedSet_(assignmentId) {
+  const set = {};
+  rows_('submissions').forEach(function (s) {
+    if (s.assignmentId === assignmentId && (s.submitted === true || s.submitted === 'TRUE')) set[s.studentId] = iso_(s.updatedAt);
+  });
+  return set;
+}
+
+function saveImages_(images, title) {
+  if (!images || !images.length) return [];
+  const folder = getFolder_();
+  return images.map(function (img, i) {
+    const bytes = Utilities.base64Decode(img.data);
+    const blob = Utilities.newBlob(bytes, img.mime || 'image/jpeg', (title || 'งาน') + '_' + (i + 1) + '.jpg');
+    const file = folder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    return file.getId();
+  });
+}
+
+// ---------- Actions ----------
+const ACTIONS = {
+  ping: function () { return { pong: true }; },
+
+  listClassrooms: function () {
+    const map = {};
+    students_().forEach(function (s) { map[s.classroom] = (map[s.classroom] || 0) + 1; });
+    return Object.keys(map).sort().map(function (c) { return { classroom: c, count: map[c] }; });
+  },
+
+  listStudents: function (p) {
+    return students_().filter(function (s) { return !p.classroom || s.classroom === p.classroom; });
+  },
+
+  listRooms: function () {
+    const counts = {};
+    rows_('assignments').forEach(function (a) { counts[a.roomId] = (counts[a.roomId] || 0) + 1; });
+    return rows_('rooms').map(function (r) {
+      const o = publicRoom_(r);
+      o.assignmentCount = counts[r.roomId] || 0;
+      o.studentCount = o.studentIds.length;
+      delete o.studentIds;
+      return o;
+    }).reverse();
+  },
+
+  getRoom: function (p) {
+    const room = publicRoom_(findRoom_(p.roomId));
+    const all = students_();
+    const byId = {};
+    all.forEach(function (s) { byId[s.id] = s; });
+    room.students = room.studentIds.map(function (id) { return byId[id]; }).filter(Boolean);
+    const ids = {};
+    room.studentIds.forEach(function (id) { ids[id] = true; });
+    const subs = rows_('submissions');
+    room.assignments = rows_('assignments')
+      .filter(function (a) { return a.roomId === p.roomId; })
+      .map(function (a) {
+        const o = publicAssignment_(a);
+        o.submittedCount = subs.filter(function (s) {
+          return s.assignmentId === a.assignmentId && ids[s.studentId] && (s.submitted === true || s.submitted === 'TRUE');
+        }).length;
+        return o;
+      })
+      .reverse();
+    return room;
+  },
+
+  verifyRoom: function (p) {
+    requireRoomPassword_(p.roomId, p.password);
+    return { ok: true };
+  },
+
+  createRoom: function (p) {
+    const code = PropertiesService.getScriptProperties().getProperty('CREATE_CODE');
+    if (code && p.createCode !== code) throw new Error('รหัสสำหรับสร้างห้องไม่ถูกต้อง');
+    if (!p.subject) throw new Error('กรุณาใส่ชื่อวิชา');
+    if (!p.password || String(p.password).length < 4) throw new Error('รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร');
+    return withLock_(function () {
+      const room = {
+        roomId: uid_('r'),
+        subject: String(p.subject).trim(),
+        teacher: String(p.teacher || '').trim(),
+        classroom: String(p.classroom || '').trim(),
+        studentIds: JSON.stringify(p.studentIds || []),
+        passwordHash: hash_(p.password),
+        createdAt: new Date(),
+      };
+      sheet_('rooms').appendRow(toRow_('rooms', room));
+      return { roomId: room.roomId };
+    });
+  },
+
+  updateRoom: function (p) {
+    return withLock_(function () {
+      const r = requireRoomPassword_(p.roomId, p.password);
+      const next = {
+        roomId: r.roomId,
+        subject: p.subject !== undefined ? String(p.subject).trim() : r.subject,
+        teacher: p.teacher !== undefined ? String(p.teacher).trim() : r.teacher,
+        classroom: p.classroom !== undefined ? String(p.classroom).trim() : r.classroom,
+        studentIds: p.studentIds ? JSON.stringify(p.studentIds) : r.studentIds,
+        passwordHash: p.newPassword ? hash_(p.newPassword) : r.passwordHash,
+        createdAt: r.createdAt,
+      };
+      sheet_('rooms').getRange(r._row, 1, 1, SHEETS.rooms.headers.length).setValues([toRow_('rooms', next)]);
+      return { ok: true };
+    });
+  },
+
+  deleteRoom: function (p) {
+    return withLock_(function () {
+      const r = requireRoomPassword_(p.roomId, p.password);
+      const asg = rows_('assignments').filter(function (a) { return a.roomId === p.roomId; });
+      asg.reverse().forEach(function (a) { deleteAssignmentRows_(a); });
+      sheet_('rooms').deleteRow(findRoom_(p.roomId)._row);
+      return { ok: true, deletedAssignments: asg.length, room: r.subject };
+    });
+  },
+
+  getAssignment: function (p) {
+    const a = rows_('assignments').filter(function (x) { return x.assignmentId === p.assignmentId; })[0];
+    if (!a) throw new Error('ไม่พบงานนี้');
+    const room = ACTIONS.getRoom({ roomId: a.roomId });
+    const assignment = publicAssignment_(a);
+    return {
+      assignment: assignment,
+      room: { roomId: room.roomId, subject: room.subject, teacher: room.teacher, classroom: room.classroom },
+      students: room.students,
+      submitted: submittedSet_(a.assignmentId),
+    };
+  },
+
+  createAssignment: function (p) {
+    requireRoomPassword_(p.roomId, p.password);
+    if (!p.title) throw new Error('กรุณาใส่ชื่องาน');
+    const imageIds = saveImages_(p.images, p.title);
+    return withLock_(function () {
+      const a = {
+        assignmentId: uid_('a'),
+        roomId: p.roomId,
+        title: String(p.title).trim(),
+        description: String(p.description || ''),
+        dueDate: p.dueDate || '',
+        images: JSON.stringify(imageIds),
+        createdAt: new Date(),
+      };
+      const sh = sheet_('assignments');
+      sh.appendRow(toRow_('assignments', a));
+      sh.getRange(sh.getLastRow(), 5).setNumberFormat('@').setValue(a.dueDate);
+      return { assignmentId: a.assignmentId };
+    });
+  },
+
+  addAssignmentImages: function (p) {
+    requireRoomPassword_(p.roomId, p.password);
+    const ids = saveImages_(p.images, 'เพิ่ม');
+    return withLock_(function () {
+      const a = rows_('assignments').filter(function (x) { return x.assignmentId === p.assignmentId && x.roomId === p.roomId; })[0];
+      if (!a) throw new Error('ไม่พบงานนี้');
+      const images = parseJson_(a.images, []).concat(ids);
+      sheet_('assignments').getRange(a._row, 6).setValue(JSON.stringify(images));
+      return { images: images };
+    });
+  },
+
+  deleteAssignment: function (p) {
+    requireRoomPassword_(p.roomId, p.password);
+    return withLock_(function () {
+      const a = rows_('assignments').filter(function (x) { return x.assignmentId === p.assignmentId && x.roomId === p.roomId; })[0];
+      if (!a) throw new Error('ไม่พบงานนี้');
+      deleteAssignmentRows_(a);
+      return { ok: true };
+    });
+  },
+
+  /** ติก/ยกเลิก ส่งงาน — studentIds เป็น array (ติกทีละคนหรือหลายคนก็ได้) */
+  setSubmissions: function (p) {
+    requireRoomPassword_(p.roomId, p.password);
+    const ids = p.studentIds || (p.studentId ? [p.studentId] : []);
+    const value = !!p.submitted;
+    return withLock_(function () {
+      const sh = sheet_('submissions');
+      const existing = {};
+      rows_('submissions').forEach(function (s) {
+        if (s.assignmentId === p.assignmentId) existing[s.studentId] = s._row;
+      });
+      const now = new Date();
+      const append = [];
+      ids.forEach(function (id) {
+        if (existing[id]) {
+          sh.getRange(existing[id], 3, 1, 2).setValues([[value, now]]);
+        } else if (value) {
+          append.push([p.assignmentId, id, true, now]);
+        }
+      });
+      if (append.length) sh.getRange(sh.getLastRow() + 1, 1, append.length, 4).setValues(append);
+      return { submitted: submittedSet_(p.assignmentId) };
+    });
+  },
+};
+
+function deleteAssignmentRows_(a) {
+  parseJson_(a.images, []).forEach(function (id) {
+    try { DriveApp.getFileById(id).setTrashed(true); } catch (e) { /* ข้าม */ }
+  });
+  const sh = sheet_('submissions');
+  const subs = rows_('submissions').filter(function (s) { return s.assignmentId === a.assignmentId; });
+  subs.reverse().forEach(function (s) { sh.deleteRow(s._row); });
+  const row = rows_('assignments').filter(function (x) { return x.assignmentId === a.assignmentId; })[0];
+  if (row) sheet_('assignments').deleteRow(row._row);
+}
