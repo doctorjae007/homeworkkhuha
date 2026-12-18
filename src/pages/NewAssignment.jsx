@@ -35,7 +35,7 @@ export default function NewAssignment() {
   if (!auth.canEdit)
     return (
       <Layout back={`/room/${roomId}`} title="เพิ่มงาน">
-        <Card className="text-center text-slate-600">ต้องเข้าโหมดแก้ไขก่อน (กด 🔒 ที่หน้าห้อง)</Card>
+        <Card className="text-center text-neutral-600">ต้องเข้าโหมดแก้ไขก่อน (กด 🔒 ที่หน้าห้อง)</Card>
       </Layout>
     )
 
@@ -43,7 +43,7 @@ export default function NewAssignment() {
     <Layout back={`/room/${roomId}`} title="เพิ่มงานใหม่">
       <form onSubmit={submit} className="space-y-4">
         <Card>
-          <h3 className="mb-2 font-semibold text-slate-800">รูปงาน</h3>
+          <h3 className="mb-2 font-medium text-neutral-900">รูปงาน</h3>
           <PhotoPicker photos={photos} onChange={setPhotos} />
         </Card>
         <Card className="space-y-3">

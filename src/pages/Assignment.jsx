@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import PhotoPicker from '../components/PhotoPicker'
-import { Badge, Button, Card, EditToggle, ErrorBox, Layout, Modal, Progress, Spinner, useApi, useRoomAuth } from '../components/ui'
+import { Badge, Button, Card, EditToggle, ErrorBox, Icon, Layout, Modal, Progress, Spinner, Tabs, useApi, useRoomAuth } from '../components/ui'
 import { call, imageLink, imageUrl } from '../lib/api'
 import { dueStatus, thaiDate } from '../lib/format'
 
@@ -94,103 +94,96 @@ export default function Assignment() {
 
   return (
     <Layout back={`/room/${roomId}`} title={room.subject} right={<EditToggle auth={auth} />}>
-      <Card className="mb-4">
-        <div className="flex items-start justify-between gap-2">
-          <h2 className="text-xl font-bold text-slate-800">{a.title}</h2>
-          {due && <Badge tone={due.tone}>{due.label}</Badge>}
+      <div className="mb-6">
+        <p className="text-xs text-neutral-400">{[room.subject, room.classroom].filter(Boolean).join(' · ')}</p>
+        <div className="mt-1 flex items-start justify-between gap-3">
+          <h2 className="text-2xl font-semibold tracking-tight text-neutral-900">{a.title}</h2>
+          {due && <span className="mt-1.5"><Badge tone={due.tone}>{due.label}</Badge></span>}
         </div>
-        <p className="text-sm text-slate-500">
-          {a.dueDate && <>กำหนดส่ง {thaiDate(a.dueDate)} · </>}สั่งเมื่อ {thaiDate(a.createdAt)}
+        <p className="mt-1 text-sm text-neutral-500">
+          {a.dueDate && <>กำหนดส่ง {thaiDate(a.dueDate)} · </>}สั่ง {thaiDate(a.createdAt)}
         </p>
-        {a.description && <p className="mt-2 whitespace-pre-wrap text-slate-700">{a.description}</p>}
+        {a.description && <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-neutral-700">{a.description}</p>}
 
         {a.images.length > 0 && (
-          <div className="mt-3 grid grid-cols-3 gap-2">
+          <div className={`mt-4 grid gap-2 ${a.images.length === 1 ? 'grid-cols-1' : 'grid-cols-3'}`}>
             {a.images.map((id, i) => (
-              <button key={id.slice(0, 40) + i} onClick={() => setViewer(id)} className="aspect-square overflow-hidden rounded-xl bg-slate-100">
-                <img src={imageUrl(id, 500)} alt={`รูปงาน ${i + 1}`} loading="lazy" className="h-full w-full object-cover" />
+              <button key={id.slice(0, 40) + i} onClick={() => setViewer(id)}
+                className={`overflow-hidden rounded-xl border border-neutral-200/80 bg-neutral-100 ${a.images.length === 1 ? 'max-h-96' : 'aspect-square'}`}>
+                <img src={imageUrl(id, 800)} alt={`รูปงาน ${i + 1}`} loading="lazy" className="h-full w-full object-cover" />
               </button>
             ))}
           </div>
         )}
         {auth.canEdit && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => setAddOpen(true)}>📷 เพิ่มรูป</Button>
-            <Button variant="danger" onClick={remove} disabled={busy}>ลบงานนี้</Button>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button variant="secondary" className="py-2" onClick={() => setAddOpen(true)}>
+              <Icon name="camera" className="h-4 w-4" /> เพิ่มรูป
+            </Button>
+            <Button variant="danger" className="py-2" onClick={remove} disabled={busy}>
+              <Icon name="trash" className="h-4 w-4" /> ลบงาน
+            </Button>
           </div>
         )}
-      </Card>
+      </div>
 
-      <Card className="mb-3">
-        <div className="mb-2 flex items-baseline justify-between">
-          <h3 className="font-semibold text-slate-800">การส่งงาน</h3>
-          <span className="text-sm text-slate-600">
-            ส่งแล้ว <b className="text-emerald-600">{doneCount}</b> · ยังไม่ส่ง <b className="text-red-600">{students.length - doneCount}</b>
-          </span>
-        </div>
-        <Progress value={doneCount} total={students.length} />
-        {!auth.canEdit && <p className="mt-2 text-xs text-slate-500">🔒 ดูอย่างเดียว — ครูกดปุ่มด้านบนแล้วใส่รหัสผ่านเพื่อติกส่งงาน</p>}
-      </Card>
+      <div className="mb-4 grid grid-cols-2 gap-2">
+        <Card className="py-3">
+          <p className="text-xs text-neutral-500">ส่งแล้ว</p>
+          <p className="text-2xl font-semibold tabular-nums text-emerald-600">{doneCount}</p>
+        </Card>
+        <Card className="py-3">
+          <p className="text-xs text-neutral-500">ยังไม่ส่ง</p>
+          <p className="text-2xl font-semibold tabular-nums text-neutral-900">{students.length - doneCount}</p>
+        </Card>
+      </div>
+      <div className="mb-5 px-1"><Progress value={doneCount} total={students.length} /></div>
 
       <ErrorBox error={err} />
 
       <div className="mb-3 flex items-center gap-2">
-        <div className="flex flex-1 gap-1 rounded-xl bg-slate-200/70 p-1">
-          {[['all', 'ทั้งหมด'], ['todo', 'ยังไม่ส่ง'], ['done', 'ส่งแล้ว']].map(([k, l]) => (
-            <button key={k} onClick={() => setFilter(k)}
-              className={`flex-1 rounded-lg py-1.5 text-sm font-medium ${filter === k ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}`}>
-              {l}
-            </button>
-          ))}
-        </div>
+        <Tabs className="flex-1" value={filter} onChange={setFilter} items={[['all', 'ทั้งหมด'], ['todo', 'ยังไม่ส่ง'], ['done', 'ส่งแล้ว']]} />
         {auth.canEdit && students.length > 0 && (
           notDone.length > 0 ? (
             <Button variant="secondary" className="px-3 py-2" onClick={() => setSubmitted(notDone.map((s) => s.id), true)}>ติกทั้งหมด</Button>
           ) : (
-            <Button variant="secondary" className="px-3 py-2" onClick={() => confirm('ยกเลิกการติกทุกคน?') && setSubmitted(students.map((s) => s.id), false)}>ล้างทั้งหมด</Button>
+            <Button variant="secondary" className="px-3 py-2" onClick={() => confirm('ยกเลิกการติกทุกคน?') && setSubmitted(students.map((s) => s.id), false)}>ล้าง</Button>
           )
         )}
       </div>
+      {!auth.canEdit && <p className="mb-3 px-1 text-xs text-neutral-400">ดูอย่างเดียว — ครูใส่รหัสผ่านเพื่อติกการส่งงาน</p>}
 
-      <Card className="p-0">
-        <ul className="divide-y divide-slate-100">
-          {shown.map((s) => {
-            const done = !!submitted[s.id]
-            const Row = auth.canEdit ? 'button' : 'div'
-            return (
-              <li key={s.id}>
-                <Row
-                  {...(auth.canEdit ? { type: 'button', onClick: () => setSubmitted([s.id], !done), disabled: pending.has(s.id) } : {})}
-                  className={`flex w-full items-center gap-3 px-4 py-3 text-left ${auth.canEdit ? 'hover:bg-slate-50 active:bg-slate-100' : ''} ${pending.has(s.id) ? 'opacity-60' : ''}`}>
-                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-sm font-bold transition ${done ? 'bg-emerald-500 text-white' : auth.canEdit ? 'ring-2 ring-slate-300' : 'bg-red-50 text-red-400'}`}>
-                    {done ? '✓' : auth.canEdit ? '' : '✕'}
-                  </span>
-                  <span className="w-7 text-sm tabular-nums text-slate-500">{s.no}</span>
-                  <span className={`flex-1 ${done ? 'text-slate-800' : 'text-slate-600'}`}>{s.name}</span>
-                  {done ? (
-                    <span className="text-xs text-emerald-600">ส่งแล้ว</span>
-                  ) : (
-                    <span className="text-xs text-red-500">ยังไม่ส่ง</span>
-                  )}
-                </Row>
-              </li>
-            )
-          })}
-          {shown.length === 0 && (
-            <li className="p-6 text-center text-sm text-slate-500">{filter === 'todo' ? '🎉 ส่งครบทุกคนแล้ว' : 'ไม่มีรายชื่อ'}</li>
-          )}
-        </ul>
+      <Card className="divide-y divide-neutral-100 p-0">
+        {shown.map((s) => {
+          const done = !!submitted[s.id]
+          const Row = auth.canEdit ? 'button' : 'div'
+          return (
+            <Row key={s.id}
+              {...(auth.canEdit ? { type: 'button', onClick: () => setSubmitted([s.id], !done), disabled: pending.has(s.id) } : {})}
+              className={`flex w-full items-center gap-3 px-4 py-3 text-left text-sm first:rounded-t-2xl last:rounded-b-2xl ${auth.canEdit ? 'hover:bg-neutral-50 active:bg-neutral-100' : ''} ${pending.has(s.id) ? 'opacity-50' : ''}`}>
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition ${done ? 'bg-emerald-500 text-white' : 'border border-neutral-300 bg-white'}`}>
+                {done && <Icon name="check" className="h-3.5 w-3.5" />}
+              </span>
+              <span className="w-6 text-right tabular-nums text-neutral-400">{s.no}</span>
+              <span className={`flex-1 ${done ? 'text-neutral-900' : 'text-neutral-600'}`}>{s.name}</span>
+              <span className={`text-xs ${done ? 'text-emerald-600' : 'text-neutral-400'}`}>{done ? 'ส่งแล้ว' : 'ยังไม่ส่ง'}</span>
+            </Row>
+          )
+        })}
+        {shown.length === 0 && (
+          <p className="p-8 text-center text-sm text-neutral-400">{filter === 'todo' ? 'ส่งครบทุกคนแล้ว' : 'ไม่มีรายชื่อ'}</p>
+        )}
       </Card>
 
       {viewer && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-black/90" onClick={() => setViewer(null)}>
+        <div className="fixed inset-0 z-50 flex flex-col bg-white/95 backdrop-blur" onClick={() => setViewer(null)}>
           <div className="flex justify-end gap-2 p-3">
             <a href={imageLink(viewer)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}
-              className="rounded-full bg-white/15 px-3 py-1.5 text-sm text-white">เปิดรูปเต็ม</a>
-            <button className="rounded-full bg-white/15 px-3 py-1.5 text-sm text-white">ปิด ✕</button>
+              className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-sm text-neutral-700">เปิดรูปเต็ม</a>
+            <button className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-700" aria-label="ปิด"><Icon name="x" /></button>
           </div>
           <div className="flex flex-1 items-center justify-center p-3">
-            <img src={imageUrl(viewer, 2000)} alt="" className="max-h-full max-w-full object-contain" />
+            <img src={imageUrl(viewer, 2000)} alt="" className="max-h-full max-w-full rounded-lg object-contain" />
           </div>
         </div>
       )}

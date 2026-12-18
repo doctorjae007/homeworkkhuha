@@ -88,7 +88,7 @@ export default function RoomForm() {
   if (editing && !auth.canEdit)
     return (
       <Layout back={`/room/${roomId}`} title="แก้ไขห้อง">
-        <Card className="text-center text-slate-600">ต้องเข้าโหมดแก้ไขก่อน (กด 🔒 ที่หน้าห้อง)</Card>
+        <Card className="text-center text-neutral-600">ต้องเข้าโหมดแก้ไขก่อน (กด 🔒 ที่หน้าห้อง)</Card>
       </Layout>
     )
 
@@ -116,13 +116,13 @@ export default function RoomForm() {
 
           <Card className="space-y-3">
             <div>
-              <h3 className="font-semibold text-slate-800">รายชื่อนักเรียน</h3>
-              <p className="text-sm text-slate-500">เลือกห้องเรียนเพื่อดึงรายชื่อ แล้วติกเฉพาะคนที่เรียนวิชานี้</p>
+              <h3 className="font-medium text-neutral-900">รายชื่อนักเรียน</h3>
+              <p className="text-sm text-neutral-500">เลือกห้องเรียนเพื่อดึงรายชื่อ แล้วติกเฉพาะคนที่เรียนวิชานี้</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {['', ...classrooms].map((c) => (
                 <button type="button" key={c || 'all'} onClick={() => pickClassroom(c)}
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium ring-1 ${filter === c ? 'bg-indigo-600 text-white ring-indigo-600' : 'bg-white text-slate-700 ring-slate-300 hover:bg-slate-50'}`}>
+                  className={`rounded-full px-3 py-1.5 text-sm font-medium ring-1 ${filter === c ? 'bg-neutral-900 text-white ring-neutral-900' : 'bg-white text-neutral-700 ring-neutral-300 hover:bg-neutral-50'}`}>
                   {c || 'ทุกห้อง'}
                 </button>
               ))}
@@ -135,8 +135,8 @@ export default function RoomForm() {
           </Card>
 
           <Card className="space-y-3">
-            <h3 className="font-semibold text-slate-800">{editing ? 'เปลี่ยนรหัสผ่านห้อง (ไม่บังคับ)' : 'รหัสผ่านสำหรับแก้ไข *'}</h3>
-            <p className="text-sm text-slate-500">คนทั่วไปเข้ามาดูได้อย่างเดียว ต้องใช้รหัสนี้จึงจะเพิ่มงาน/ติกส่งงานได้</p>
+            <h3 className="font-medium text-neutral-900">{editing ? 'เปลี่ยนรหัสผ่านห้อง (ไม่บังคับ)' : 'รหัสผ่านสำหรับแก้ไข *'}</h3>
+            <p className="text-sm text-neutral-500">คนทั่วไปเข้ามาดูได้อย่างเดียว ต้องใช้รหัสนี้จึงจะเพิ่มงาน/ติกส่งงานได้</p>
             <div className="grid grid-cols-2 gap-3">
               <input type="password" className={inputCls} required={!editing} minLength={4} placeholder="รหัสผ่าน" value={form.password} onChange={set('password')} />
               <input type="password" className={inputCls} required={!editing || !!form.password} placeholder="ยืนยันรหัสผ่าน" value={form.password2} onChange={set('password2')} />

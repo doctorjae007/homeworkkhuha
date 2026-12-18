@@ -20,27 +20,27 @@ export default function StudentPicker({ students, selected, onChange }) {
   }
 
   return (
-    <div className="rounded-xl ring-1 ring-slate-200">
-      <div className="flex items-center gap-2 border-b border-slate-200 p-2">
+    <div className="rounded-xl border border-neutral-200">
+      <div className="flex items-center gap-2 border-b border-neutral-200 p-2">
         <input className={inputCls + ' py-2 text-sm'} placeholder="ค้นหาชื่อหรือเลขที่" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button type="button" onClick={toggleAll} className="shrink-0 rounded-lg px-3 py-2 text-sm font-medium text-indigo-600 hover:bg-indigo-50">
+        <button type="button" onClick={toggleAll} className="shrink-0 rounded-lg px-3 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-100">
           {allShownSelected ? 'ไม่เลือกทั้งหมด' : 'เลือกทั้งหมด'}
         </button>
       </div>
-      <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
+      <ul className="max-h-80 divide-y divide-neutral-100 overflow-y-auto">
         {shown.map((s) => (
           <li key={s.id}>
-            <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-slate-50">
-              <input type="checkbox" className="h-5 w-5 accent-indigo-600" checked={sel.has(s.id)} onChange={() => toggle(s.id)} />
-              <span className="w-8 text-sm tabular-nums text-slate-500">{s.no}</span>
+            <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-neutral-50">
+              <input type="checkbox" className="h-5 w-5 accent-neutral-900" checked={sel.has(s.id)} onChange={() => toggle(s.id)} />
+              <span className="w-8 text-sm tabular-nums text-neutral-500">{s.no}</span>
               <span className="flex-1">{s.name}</span>
-              <span className="text-xs text-slate-400">{s.classroom}</span>
+              <span className="text-xs text-neutral-400">{s.classroom}</span>
             </label>
           </li>
         ))}
-        {shown.length === 0 && <li className="p-4 text-center text-sm text-slate-500">ไม่พบรายชื่อ</li>}
+        {shown.length === 0 && <li className="p-4 text-center text-sm text-neutral-500">ไม่พบรายชื่อ</li>}
       </ul>
-      <div className="border-t border-slate-200 px-3 py-2 text-sm text-slate-600">เลือกแล้ว {selected.length} คน</div>
+      <div className="border-t border-neutral-200 px-3 py-2 text-sm text-neutral-600">เลือกแล้ว {selected.length} คน</div>
     </div>
   )
 }

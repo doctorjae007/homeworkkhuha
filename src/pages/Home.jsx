@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Badge, Card, ErrorBox, Layout, Spinner, inputCls, useApi } from '../components/ui'
+import { Card, Empty, ErrorBox, Icon, Layout, Section, Spinner, inputCls, useApi } from '../components/ui'
 
 export default function Home() {
   const { data: rooms, loading, error, reload } = useApi('listRooms', {})
@@ -11,54 +11,52 @@ export default function Home() {
 
   return (
     <Layout
+      title={<span />}
       right={
-        <Link to="/new" className="rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-indigo-700 shadow hover:bg-indigo-50">
-          + สร้างห้อง
+        <Link to="/new" className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-100">
+          <Icon name="plus" className="h-4 w-4" /> สร้างห้อง
         </Link>
       }
     >
-      <Link to="/find" className="mb-5 block">
-        <Card className="flex items-center gap-3 bg-gradient-to-r from-indigo-50 to-white ring-indigo-200 transition hover:shadow-md">
-          <span className="text-3xl">🔍</span>
-          <div className="flex-1">
-            <p className="font-semibold text-slate-800">ดูงานค้างของนักเรียน</p>
-            <p className="text-sm text-slate-500">พิมพ์ชื่อ แล้วเห็นงานที่ยังไม่ส่งจากทุกวิชา</p>
-          </div>
-          <span className="text-indigo-600">›</span>
-        </Card>
-      </Link>
-      <div className="mb-4">
-        <h2 className="text-xl font-bold text-slate-800">ห้องเรียนทั้งหมด</h2>
-        <p className="text-sm text-slate-500">ทุกคนดูได้ว่าใครส่งงานแล้ว — การแก้ไขต้องใช้รหัสผ่านของห้อง</p>
+      <div className="mb-6">
+        <h2 className="text-2xl font-semibold tracking-tight text-neutral-900">ห้องการบ้าน</h2>
+        <p className="mt-1 text-sm text-neutral-500">ดูงานและสถานะการส่งของแต่ละวิชา</p>
       </div>
-      <input className={inputCls + ' mb-4'} placeholder="ค้นหาวิชา ครู หรือห้อง" value={q} onChange={(e) => setQ(e.target.value)} />
-      <ErrorBox error={error} onRetry={reload} />
-      {loading && !rooms ? (
-        <Spinner />
-      ) : shown.length === 0 ? (
-        <Card className="py-12 text-center text-slate-500">
-          <div className="mb-2 text-4xl">🏫</div>
-          {rooms?.length ? 'ไม่พบห้องที่ค้นหา' : 'ยังไม่มีห้อง กด “สร้างห้อง” เพื่อเริ่มต้น'}
-        </Card>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {shown.map((r) => (
-            <Link key={r.roomId} to={`/room/${r.roomId}`}>
-              <Card className="h-full transition hover:shadow-md hover:ring-indigo-300">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-lg font-semibold text-slate-800">{r.subject}</h3>
-                  {r.classroom && <Badge tone="indigo">{r.classroom}</Badge>}
-                </div>
-                {r.teacher && <p className="text-sm text-slate-500">👤 {r.teacher}</p>}
-                <div className="mt-3 flex gap-4 text-sm text-slate-600">
-                  <span>👩‍🎓 {r.studentCount} คน</span>
-                  <span>📝 {r.assignmentCount} งาน</span>
-                </div>
-              </Card>
-            </Link>
-          ))}
+
+      <Link to="/find" className="group mb-8 flex items-center gap-3 rounded-2xl border border-neutral-200/80 bg-white px-4 py-3.5 transition hover:border-neutral-300">
+        <Icon name="search" className="h-5 w-5 text-neutral-400" />
+        <div className="flex-1">
+          <p className="text-[15px] font-medium text-neutral-900">ดูงานค้างของนักเรียน</p>
+          <p className="text-xs text-neutral-500">พิมพ์ชื่อ แล้วเห็นงานที่ยังไม่ส่งจากทุกวิชา</p>
         </div>
-      )}
+        <Icon name="chevron" className="h-4 w-4 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-neutral-500" />
+      </Link>
+
+      <Section title="ห้องเรียน">
+        {(rooms?.length || 0) > 4 && (
+          <input className={inputCls + ' mb-3'} placeholder="ค้นหาวิชา ครู หรือห้อง" value={q} onChange={(e) => setQ(e.target.value)} />
+        )}
+        <ErrorBox error={error} onRetry={reload} />
+        {loading && !rooms ? (
+          <Spinner />
+        ) : shown.length === 0 ? (
+          <Empty>{rooms?.length ? 'ไม่พบห้องที่ค้นหา' : 'ยังไม่มีห้อง — กด “สร้างห้อง” เพื่อเริ่มต้น'}</Empty>
+        ) : (
+          <Card className="divide-y divide-neutral-100 p-0">
+            {shown.map((r) => (
+              <Link key={r.roomId} to={`/room/${r.roomId}`} className="group flex items-center gap-3 px-4 py-3.5 first:rounded-t-2xl last:rounded-b-2xl hover:bg-neutral-50">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[15px] font-medium text-neutral-900">{r.subject}</p>
+                  <p className="truncate text-xs text-neutral-500">
+                    {[r.classroom, r.teacher && `ครู${r.teacher.replace(/^ครู/, '')}`, `${r.studentCount} คน`, `${r.assignmentCount} งาน`].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+                <Icon name="chevron" className="h-4 w-4 text-neutral-300 group-hover:text-neutral-500" />
+              </Link>
+            ))}
+          </Card>
+        )}
+      </Section>
     </Layout>
   )
 }

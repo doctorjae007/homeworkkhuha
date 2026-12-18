@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Badge, Card, ErrorBox, Layout, Spinner, inputCls, useApi } from '../components/ui'
+import { Badge, Card, Empty, ErrorBox, Icon, Layout, Section, Spinner, inputCls, useApi } from '../components/ui'
 import { imageUrl } from '../lib/api'
 import { dueStatus, thaiDate } from '../lib/format'
 
@@ -25,26 +25,29 @@ export function StudentSearch() {
 
   return (
     <Layout back="/" title="ค้นหางานค้าง">
-      <Card className="mb-4">
-        <h2 className="mb-1 text-lg font-bold text-slate-800">🔍 ดูงานที่ยังไม่ส่ง</h2>
-        <p className="mb-3 text-sm text-slate-500">พิมพ์ชื่อหรือรหัสนักเรียน แล้วเลือกชื่อ จะเห็นงานค้างจากทุกวิชา</p>
-        <input autoFocus className={inputCls} placeholder="เช่น สิริชัย หรือ 4022" value={q} onChange={(e) => setQ(e.target.value)} />
-      </Card>
+      <div className="mb-5">
+        <h2 className="text-2xl font-semibold tracking-tight text-neutral-900">ดูงานที่ยังไม่ส่ง</h2>
+        <p className="mt-1 text-sm text-neutral-500">พิมพ์ชื่อหรือรหัสนักเรียน แล้วเลือกชื่อ</p>
+      </div>
+      <div className="relative mb-4">
+        <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-neutral-400" />
+        <input autoFocus className={inputCls + ' pl-10'} placeholder="เช่น สิริชัย หรือ 4022" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
       <ErrorBox error={error} onRetry={reload} />
       {loading && !students ? (
         <Spinner />
       ) : q.trim() && results.length === 0 ? (
-        <Card className="py-8 text-center text-slate-500">ไม่พบชื่อนี้ ลองพิมพ์แค่บางส่วนของชื่อ</Card>
+        <Empty>ไม่พบชื่อนี้ ลองพิมพ์แค่บางส่วนของชื่อ</Empty>
       ) : (
         results.length > 0 && (
-          <Card className="p-0">
-            <ul className="divide-y divide-slate-100">
+          <Card className="overflow-hidden p-0">
+            <ul className="divide-y divide-neutral-100">
               {results.map((s) => (
                 <li key={s.id}>
-                  <button onClick={() => nav(`/s/${encodeURIComponent(s.id)}`)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50">
-                    <span className="flex-1">{s.name}</span>
-                    <Badge tone="indigo">{s.classroom}</Badge>
-                    <span className="text-xs text-slate-400">เลขที่ {s.no}</span>
+                  <button onClick={() => nav(`/s/${encodeURIComponent(s.id)}`)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-neutral-50">
+                    <span className="flex-1 text-[15px] text-neutral-900">{s.name}</span>
+                    <span className="text-xs text-neutral-400">{s.classroom} · {s.no}</span>
+                    <Icon name="chevron" className="h-4 w-4 text-neutral-300" />
                   </button>
                 </li>
               ))}
@@ -85,56 +88,45 @@ export function StudentWork() {
 
   return (
     <Layout back="/find" title={student.name}>
-      <Card className="mb-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-xl font-bold text-slate-800">{student.name}</h2>
-          <Badge tone="indigo">{student.classroom}</Badge>
-        </div>
-        <p className="text-sm text-slate-500">
-          เลขที่ {student.no}
-          {student.code && ` · รหัส ${student.code}`} · เรียน {rooms.length} วิชา
+      <div className="mb-5">
+        <h2 className="text-2xl font-semibold tracking-tight text-neutral-900">{student.name}</h2>
+        <p className="mt-1 text-sm text-neutral-500">
+          {[student.classroom, `เลขที่ ${student.no}`, student.code && `รหัส ${student.code}`, `${rooms.length} วิชา`].filter(Boolean).join(' · ')}
         </p>
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-xl bg-red-50 py-2">
-            <div className="text-2xl font-bold text-red-600">{pending.length}</div>
-            <div className="text-xs text-red-700">ยังไม่ส่ง</div>
-          </div>
-          <div className="rounded-xl bg-amber-50 py-2">
-            <div className="text-2xl font-bold text-amber-600">{overdue}</div>
-            <div className="text-xs text-amber-700">เลยกำหนด</div>
-          </div>
-          <div className="rounded-xl bg-emerald-50 py-2">
-            <div className="text-2xl font-bold text-emerald-600">{done.length}</div>
-            <div className="text-xs text-emerald-700">ส่งแล้ว</div>
-          </div>
-        </div>
-      </Card>
+      </div>
 
-      <h3 className="mb-2 font-semibold text-slate-800">งานที่ยังไม่ส่ง</h3>
-      {pending.length === 0 ? (
-        <Card className="mb-4 py-8 text-center text-slate-600">
-          <div className="mb-1 text-4xl">🎉</div>
-          {items.length ? 'ส่งงานครบทุกชิ้นแล้ว' : 'ยังไม่มีงานที่สั่ง'}
-        </Card>
-      ) : (
-        <div className="mb-4 space-y-2">
-          {pending.map((a) => (
-            <WorkRow key={a.assignmentId} a={a} />
-          ))}
-        </div>
-      )}
+      <div className="mb-6 grid grid-cols-3 gap-2">
+        {[['ยังไม่ส่ง', pending.length, 'text-neutral-900'], ['เลยกำหนด', overdue, overdue ? 'text-red-600' : 'text-neutral-900'], ['ส่งแล้ว', done.length, 'text-emerald-600']].map(([l, n, c]) => (
+          <Card key={l} className="py-3">
+            <p className="text-xs text-neutral-500">{l}</p>
+            <p className={`text-2xl font-semibold tabular-nums ${c}`}>{n}</p>
+          </Card>
+        ))}
+      </div>
+
+      <Section title="งานที่ยังไม่ส่ง" className="mb-6">
+        {pending.length === 0 ? (
+          <Empty>{items.length ? 'ส่งงานครบทุกชิ้นแล้ว' : 'ยังไม่มีงานที่สั่ง'}</Empty>
+        ) : (
+          <Card className="divide-y divide-neutral-100 p-0">
+            {pending.map((a) => (
+              <WorkRow key={a.assignmentId} a={a} />
+            ))}
+          </Card>
+        )}
+      </Section>
 
       {done.length > 0 && (
         <>
-          <button onClick={() => setShowDone((v) => !v)} className="mb-2 text-sm font-medium text-indigo-600">
-            {showDone ? '▾' : '▸'} งานที่ส่งแล้ว ({done.length})
+          <button onClick={() => setShowDone((v) => !v)} className="mb-2 flex items-center gap-1 px-1 text-xs font-medium uppercase tracking-wider text-neutral-400 hover:text-neutral-600">
+            <Icon name="chevron" className={`h-3.5 w-3.5 transition ${showDone ? 'rotate-90' : ''}`} /> ส่งแล้ว {done.length}
           </button>
           {showDone && (
-            <div className="space-y-2">
+            <Card className="divide-y divide-neutral-100 p-0">
               {done.map((a) => (
                 <WorkRow key={a.assignmentId} a={a} />
               ))}
-            </div>
+            </Card>
           )}
         </>
       )}
@@ -145,20 +137,21 @@ export function StudentWork() {
 function WorkRow({ a }) {
   const due = dueStatus(a.dueDate)
   return (
-    <Link to={`/a/${a.assignmentId}`} className="block">
-      <Card className={`flex items-center gap-3 p-3 transition hover:shadow-md ${a.submitted ? 'opacity-70' : ''}`}>
-        {a.images[0] ? (
-          <img src={imageUrl(a.images[0], 200)} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-lg bg-slate-100 object-cover" />
-        ) : (
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-2xl">📝</div>
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-indigo-600">{a.room.subject}</p>
-          <p className="truncate font-semibold text-slate-800">{a.title}</p>
-          <p className="text-xs text-slate-500">{a.dueDate ? `กำหนดส่ง ${thaiDate(a.dueDate)}` : `สั่งเมื่อ ${thaiDate(a.createdAt)}`}</p>
+    <Link to={`/a/${a.assignmentId}`} className={`flex items-center gap-3 px-4 py-3 first:rounded-t-2xl last:rounded-b-2xl hover:bg-neutral-50 ${a.submitted ? 'opacity-60' : ''}`}>
+      {a.images[0] ? (
+        <img src={imageUrl(a.images[0], 200)} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-lg bg-neutral-100 object-cover" />
+      ) : (
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-400">
+          <Icon name="file" className="h-5 w-5" />
         </div>
-        {a.submitted ? <Badge tone="green">✓ ส่งแล้ว</Badge> : due ? <Badge tone={due.tone}>{due.label}</Badge> : <Badge tone="red">ยังไม่ส่ง</Badge>}
-      </Card>
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[15px] font-medium text-neutral-900">{a.title}</p>
+        <p className="truncate text-xs text-neutral-500">
+          {a.room.subject} · {a.dueDate ? `ส่ง ${thaiDate(a.dueDate)}` : `สั่ง ${thaiDate(a.createdAt)}`}
+        </p>
+      </div>
+      {a.submitted ? <Badge tone="green">ส่งแล้ว</Badge> : due ? <Badge tone={due.tone}>{due.label}</Badge> : <Badge>ยังไม่ส่ง</Badge>}
     </Link>
   )
 }
