@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Badge, Button, Card, EditToggle, Empty, ErrorBox, Icon, Layout, Progress, Spinner, Tabs, useApi, useRoomAuth } from '../components/ui'
+import { Badge, Button, Card, EditToggle, Empty, ErrorBox, Icon, Layout, Progress, Spinner, SubjectMark, Tabs, tint, useApi, useRoomAuth } from '../components/ui'
 import { imageUrl } from '../lib/api'
 import { dueStatus, thaiDate } from '../lib/format'
 
@@ -30,9 +30,12 @@ export default function Room() {
         <Spinner />
       ) : room ? (
         <>
-          <div className="mb-6">
-            <h2 className="text-2xl font-semibold tracking-tight text-neutral-900">{room.subject}</h2>
-            <p className="mt-1 text-sm text-neutral-500">
+          <div className={`-mx-4 -mt-6 mb-6 bg-gradient-to-b px-4 pb-5 pt-6 ${tint(room.subject).hero}`}>
+            <div className="flex items-center gap-3">
+              <SubjectMark name={room.subject} size="h-12 w-12 text-lg" />
+              <h2 className="text-2xl font-semibold tracking-tight text-neutral-900">{room.subject}</h2>
+            </div>
+            <p className="mt-2 text-sm text-neutral-600">
               {[room.classroom, room.teacher && `ครู${room.teacher.replace(/^ครู/, '')}`].filter(Boolean).join(' · ')}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -71,11 +74,11 @@ export default function Room() {
                   const due = dueStatus(a.dueDate)
                   const done = a.submittedCount === room.students.length && room.students.length > 0
                   return (
-                    <Link key={a.assignmentId} to={`/a/${a.assignmentId}`} className="flex gap-3 px-4 py-3.5 first:rounded-t-2xl last:rounded-b-2xl hover:bg-neutral-50">
+                    <Link key={a.assignmentId} to={`/a/${a.assignmentId}`} className="flex gap-3 px-4 py-3.5 first:rounded-t-2xl last:rounded-b-2xl hover:bg-indigo-50/40">
                       {a.images[0] ? (
                         <img src={imageUrl(a.images[0], 300)} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl bg-neutral-100 object-cover" />
                       ) : (
-                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-400">
+                        <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl ${tint(room.subject).soft}`}>
                           <Icon name="file" className="h-5 w-5" />
                         </div>
                       )}
@@ -110,7 +113,7 @@ export default function Room() {
           {auth.canEdit && (
             <Link
               to={`/room/${roomId}/new`}
-              className="fixed bottom-6 right-5 z-10 flex items-center gap-2 rounded-full bg-neutral-900 px-5 py-3 text-sm font-medium text-white shadow-lg shadow-neutral-900/15 hover:bg-neutral-800 sm:right-[max(1.25rem,calc(50%-20rem))]"
+              className="fixed bottom-6 right-5 z-10 flex items-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-3 text-sm font-medium text-white shadow-lg shadow-indigo-600/30 hover:from-indigo-700 hover:to-violet-700 sm:right-[max(1.25rem,calc(50%-20rem))]"
             >
               <Icon name="camera" className="h-4 w-4" /> เพิ่มงาน
             </Link>

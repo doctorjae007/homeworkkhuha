@@ -53,7 +53,7 @@ export function Layout({ children, back, title, right }) {
 
 export function Button({ variant = 'primary', className = '', ...props }) {
   const styles = {
-    primary: 'bg-neutral-900 text-white hover:bg-neutral-800 disabled:bg-neutral-300',
+    primary: 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/20 hover:bg-indigo-700 disabled:bg-indigo-200 disabled:shadow-none',
     secondary: 'bg-white text-neutral-700 border border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 disabled:text-neutral-400',
     danger: 'bg-white text-red-600 border border-neutral-200 hover:border-red-200 hover:bg-red-50 disabled:text-red-300',
     ghost: 'text-neutral-600 hover:bg-neutral-100',
@@ -75,7 +75,7 @@ export function Section({ title, action, children, className = '' }) {
     <section className={className}>
       {(title || action) && (
         <div className="mb-2 flex items-center justify-between px-1">
-          <h3 className="text-xs font-medium uppercase tracking-wider text-neutral-400">{title}</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-indigo-400">{title}</h3>
           {action}
         </div>
       )}
@@ -122,14 +122,14 @@ export function Field({ label, hint, children }) {
 }
 
 export const inputCls =
-  'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-base text-neutral-900 placeholder:text-neutral-400 transition focus:border-neutral-400 focus:outline-none focus:ring-4 focus:ring-neutral-100'
+  'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-base text-neutral-900 placeholder:text-neutral-400 transition focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-100'
 
 export function Progress({ value, total }) {
   const pct = total ? Math.round((value / total) * 100) : 0
   return (
     <div className="flex items-center gap-3">
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-100">
-        <div className={`h-full rounded-full transition-all ${pct === 100 ? 'bg-emerald-500' : 'bg-neutral-800'}`} style={{ width: pct + '%' }} />
+        <div className={`h-full rounded-full transition-all ${pct === 100 ? 'bg-emerald-500' : 'bg-gradient-to-r from-indigo-500 to-violet-500'}`} style={{ width: pct + '%' }} />
       </div>
       <span className="text-xs tabular-nums text-neutral-500">
         {value}/{total}
@@ -140,11 +140,11 @@ export function Progress({ value, total }) {
 
 export function Badge({ tone = 'slate', children }) {
   const tones = {
-    slate: 'bg-neutral-100 text-neutral-600',
-    red: 'bg-red-50 text-red-600',
-    amber: 'bg-amber-50 text-amber-700',
-    green: 'bg-emerald-50 text-emerald-700',
-    indigo: 'bg-neutral-100 text-neutral-600',
+    slate: 'bg-slate-100 text-slate-600',
+    red: 'bg-rose-100 text-rose-700',
+    amber: 'bg-amber-100 text-amber-800',
+    green: 'bg-emerald-100 text-emerald-700',
+    indigo: 'bg-indigo-50 text-indigo-700',
   }
   return <span className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>
 }
@@ -194,7 +194,7 @@ export function EditToggle({ auth }) {
 
   if (auth.canEdit)
     return (
-      <button onClick={auth.lock} className="flex items-center gap-1.5 rounded-lg bg-neutral-900 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-neutral-800" title="กดเพื่อออกจากโหมดแก้ไข">
+      <button onClick={auth.lock} className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700" title="กดเพื่อออกจากโหมดแก้ไข">
         <Icon name="unlock" className="h-3.5 w-3.5" /> แก้ไขได้
       </button>
     )
@@ -259,16 +259,41 @@ export function useApi(action, params, deps = []) {
 
 export function Tabs({ value, onChange, items, className = 'mb-4' }) {
   return (
-    <div className={`flex gap-1 rounded-xl bg-neutral-100 p-1 ${className}`}>
+    <div className={`flex gap-1 rounded-xl bg-indigo-100/50 p-1 ${className}`}>
       {items.map(([k, l]) => (
         <button
           key={k}
           onClick={() => onChange(k)}
-          className={`flex-1 rounded-lg py-1.5 text-sm transition ${value === k ? 'bg-white font-medium text-neutral-900 shadow-sm shadow-neutral-900/5' : 'text-neutral-500 hover:text-neutral-700'}`}
+          className={`flex-1 rounded-lg py-1.5 text-sm transition ${value === k ? 'bg-white font-medium text-indigo-700 shadow-sm shadow-indigo-900/5' : 'text-neutral-500 hover:text-neutral-700'}`}
         >
           {l}
         </button>
       ))}
     </div>
   )
+}
+
+// สีประจำวิชา: เลือกจากชื่อวิชา ให้แต่ละวิชาสีไม่ซ้ำกัน
+const TINTS = [
+  { soft: 'bg-sky-100 text-sky-700', solid: 'bg-sky-500', hero: 'from-sky-100 to-sky-50', text: 'text-sky-700' },
+  { soft: 'bg-violet-100 text-violet-700', solid: 'bg-violet-500', hero: 'from-violet-100 to-violet-50', text: 'text-violet-700' },
+  { soft: 'bg-emerald-100 text-emerald-700', solid: 'bg-emerald-500', hero: 'from-emerald-100 to-emerald-50', text: 'text-emerald-700' },
+  { soft: 'bg-amber-100 text-amber-700', solid: 'bg-amber-500', hero: 'from-amber-100 to-amber-50', text: 'text-amber-700' },
+  { soft: 'bg-rose-100 text-rose-700', solid: 'bg-rose-500', hero: 'from-rose-100 to-rose-50', text: 'text-rose-700' },
+  { soft: 'bg-teal-100 text-teal-700', solid: 'bg-teal-500', hero: 'from-teal-100 to-teal-50', text: 'text-teal-700' },
+  { soft: 'bg-orange-100 text-orange-700', solid: 'bg-orange-500', hero: 'from-orange-100 to-orange-50', text: 'text-orange-700' },
+  { soft: 'bg-indigo-100 text-indigo-700', solid: 'bg-indigo-500', hero: 'from-indigo-100 to-indigo-50', text: 'text-indigo-700' },
+]
+
+export function tint(name = '') {
+  let h = 0
+  for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) >>> 0
+  return TINTS[h % TINTS.length]
+}
+
+/** ป้ายวงกลมสีประจำวิชา ใช้ตัวอักษรแรกของวิชา */
+export function SubjectMark({ name, size = 'h-11 w-11 text-base' }) {
+  const t = tint(name)
+  const ch = String(name || '?').replace(/^[^ก-ฮA-Za-z0-9]+/, '').slice(0, 1)
+  return <span className={`flex shrink-0 items-center justify-center rounded-xl font-semibold ${size} ${t.soft}`}>{ch}</span>
 }

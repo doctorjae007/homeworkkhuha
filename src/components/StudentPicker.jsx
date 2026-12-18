@@ -23,7 +23,7 @@ export default function StudentPicker({ students, selected, onChange }) {
     <div className="rounded-xl border border-neutral-200">
       <div className="flex items-center gap-2 border-b border-neutral-200 p-2">
         <input className={inputCls + ' py-2 text-sm'} placeholder="ค้นหาชื่อหรือเลขที่" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button type="button" onClick={toggleAll} className="shrink-0 rounded-lg px-3 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-100">
+        <button type="button" onClick={toggleAll} className="shrink-0 rounded-lg px-3 py-2 text-sm font-medium text-indigo-600 hover:bg-indigo-50">
           {allShownSelected ? 'ไม่เลือกทั้งหมด' : 'เลือกทั้งหมด'}
         </button>
       </div>
@@ -31,7 +31,7 @@ export default function StudentPicker({ students, selected, onChange }) {
         {shown.map((s) => (
           <li key={s.id}>
             <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-neutral-50">
-              <input type="checkbox" className="h-5 w-5 accent-neutral-900" checked={sel.has(s.id)} onChange={() => toggle(s.id)} />
+              <input type="checkbox" className="h-5 w-5 accent-indigo-600" checked={sel.has(s.id)} onChange={() => toggle(s.id)} />
               <span className="w-8 text-sm tabular-nums text-neutral-500">{s.no}</span>
               <span className="flex-1">{s.name}</span>
               <span className="text-xs text-neutral-400">{s.classroom}</span>

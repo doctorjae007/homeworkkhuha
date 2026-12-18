@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Badge, Card, Empty, ErrorBox, Icon, Layout, Section, Spinner, inputCls, useApi } from '../components/ui'
+import { Badge, Card, Empty, ErrorBox, Icon, Layout, Section, Spinner, inputCls, tint, useApi } from '../components/ui'
 import { imageUrl } from '../lib/api'
 import { dueStatus, thaiDate } from '../lib/format'
 
@@ -30,7 +30,7 @@ export function StudentSearch() {
         <p className="mt-1 text-sm text-neutral-500">พิมพ์ชื่อหรือรหัสนักเรียน แล้วเลือกชื่อ</p>
       </div>
       <div className="relative mb-4">
-        <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-neutral-400" />
+        <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-indigo-400" />
         <input autoFocus className={inputCls + ' pl-10'} placeholder="เช่น สิริชัย หรือ 4022" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <ErrorBox error={error} onRetry={reload} />
@@ -96,11 +96,15 @@ export function StudentWork() {
       </div>
 
       <div className="mb-6 grid grid-cols-3 gap-2">
-        {[['ยังไม่ส่ง', pending.length, 'text-neutral-900'], ['เลยกำหนด', overdue, overdue ? 'text-red-600' : 'text-neutral-900'], ['ส่งแล้ว', done.length, 'text-emerald-600']].map(([l, n, c]) => (
-          <Card key={l} className="py-3">
-            <p className="text-xs text-neutral-500">{l}</p>
-            <p className={`text-2xl font-semibold tabular-nums ${c}`}>{n}</p>
-          </Card>
+        {[
+          ['ยังไม่ส่ง', pending.length, 'bg-amber-100/70 text-amber-800'],
+          ['เลยกำหนด', overdue, 'bg-rose-100/70 text-rose-700'],
+          ['ส่งแล้ว', done.length, 'bg-emerald-100/70 text-emerald-700'],
+        ].map(([l, n, c]) => (
+          <div key={l} className={`rounded-2xl px-3.5 py-3 ${c}`}>
+            <p className="text-xs font-medium">{l}</p>
+            <p className="text-2xl font-semibold tabular-nums">{n}</p>
+          </div>
         ))}
       </div>
 
@@ -141,14 +145,14 @@ function WorkRow({ a }) {
       {a.images[0] ? (
         <img src={imageUrl(a.images[0], 200)} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-lg bg-neutral-100 object-cover" />
       ) : (
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-400">
+        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-lg ${tint(a.room.subject).soft}`}>
           <Icon name="file" className="h-5 w-5" />
         </div>
       )}
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-medium text-neutral-900">{a.title}</p>
         <p className="truncate text-xs text-neutral-500">
-          {a.room.subject} · {a.dueDate ? `ส่ง ${thaiDate(a.dueDate)}` : `สั่ง ${thaiDate(a.createdAt)}`}
+          <span className={`font-medium ${tint(a.room.subject).text}`}>{a.room.subject}</span> · {a.dueDate ? `ส่ง ${thaiDate(a.dueDate)}` : `สั่ง ${thaiDate(a.createdAt)}`}
         </p>
       </div>
       {a.submitted ? <Badge tone="green">ส่งแล้ว</Badge> : due ? <Badge tone={due.tone}>{due.label}</Badge> : <Badge>ยังไม่ส่ง</Badge>}

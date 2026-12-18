@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Card, Empty, ErrorBox, Icon, Layout, Section, Spinner, inputCls, useApi } from '../components/ui'
+import { Card, Empty, ErrorBox, Icon, Layout, Section, Spinner, SubjectMark, inputCls, useApi } from '../components/ui'
 
 export default function Home() {
   const { data: rooms, loading, error, reload } = useApi('listRooms', {})
@@ -11,25 +11,31 @@ export default function Home() {
 
   return (
     <Layout
-      title={<span />}
+      title={
+        <span className="flex items-center gap-2">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-500 text-white">
+            <Icon name="file" className="h-4 w-4" />
+          </span>
+          ห้องการบ้าน
+        </span>
+      }
       right={
-        <Link to="/new" className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-100">
+        <Link to="/new" className="flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100">
           <Icon name="plus" className="h-4 w-4" /> สร้างห้อง
         </Link>
       }
     >
-      <div className="mb-6">
-        <h2 className="text-2xl font-semibold tracking-tight text-neutral-900">ห้องการบ้าน</h2>
-        <p className="mt-1 text-sm text-neutral-500">ดูงานและสถานะการส่งของแต่ละวิชา</p>
-      </div>
-
-      <Link to="/find" className="group mb-8 flex items-center gap-3 rounded-2xl border border-neutral-200/80 bg-white px-4 py-3.5 transition hover:border-neutral-300">
-        <Icon name="search" className="h-5 w-5 text-neutral-400" />
-        <div className="flex-1">
-          <p className="text-[15px] font-medium text-neutral-900">ดูงานค้างของนักเรียน</p>
-          <p className="text-xs text-neutral-500">พิมพ์ชื่อ แล้วเห็นงานที่ยังไม่ส่งจากทุกวิชา</p>
+      <Link
+        to="/find"
+        className="group relative mb-8 block overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 p-5 text-white shadow-lg shadow-indigo-500/20"
+      >
+        <span className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-white/10" />
+        <span className="pointer-events-none absolute -bottom-12 right-10 h-28 w-28 rounded-full bg-white/10" />
+        <p className="text-lg font-semibold">ดูงานค้างของนักเรียน</p>
+        <p className="mt-0.5 text-sm text-white/80">พิมพ์ชื่อ แล้วเห็นงานที่ยังไม่ส่งจากทุกวิชา</p>
+        <div className="mt-4 flex items-center gap-2 rounded-xl bg-white/95 px-3.5 py-2.5 text-sm text-neutral-400 transition group-hover:bg-white">
+          <Icon name="search" className="h-[18px] w-[18px] text-indigo-500" /> พิมพ์ชื่อนักเรียน…
         </div>
-        <Icon name="chevron" className="h-4 w-4 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-neutral-500" />
       </Link>
 
       <Section title="ห้องเรียน">
@@ -44,14 +50,18 @@ export default function Home() {
         ) : (
           <Card className="divide-y divide-neutral-100 p-0">
             {shown.map((r) => (
-              <Link key={r.roomId} to={`/room/${r.roomId}`} className="group flex items-center gap-3 px-4 py-3.5 first:rounded-t-2xl last:rounded-b-2xl hover:bg-neutral-50">
+              <Link key={r.roomId} to={`/room/${r.roomId}`} className="group flex items-center gap-3 px-4 py-3.5 first:rounded-t-2xl last:rounded-b-2xl hover:bg-indigo-50/40">
+                <SubjectMark name={r.subject} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px] font-medium text-neutral-900">{r.subject}</p>
                   <p className="truncate text-xs text-neutral-500">
-                    {[r.classroom, r.teacher && `ครู${r.teacher.replace(/^ครู/, '')}`, `${r.studentCount} คน`, `${r.assignmentCount} งาน`].filter(Boolean).join(' · ')}
+                    {[r.classroom, r.teacher && `ครู${r.teacher.replace(/^ครู/, '')}`, `${r.studentCount} คน`].filter(Boolean).join(' · ')}
                   </p>
                 </div>
-                <Icon name="chevron" className="h-4 w-4 text-neutral-300 group-hover:text-neutral-500" />
+                {r.assignmentCount > 0 && (
+                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-600">{r.assignmentCount} งาน</span>
+                )}
+                <Icon name="chevron" className="h-4 w-4 text-neutral-300 group-hover:text-indigo-400" />
               </Link>
             ))}
           </Card>

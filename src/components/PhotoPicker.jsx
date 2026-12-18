@@ -31,8 +31,8 @@ export default function PhotoPicker({ photos, onChange }) {
     <div>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" onClick={() => cameraRef.current.click()}
-          className="flex flex-col items-center gap-1 rounded-2xl border border-dashed border-neutral-300 bg-white py-5 text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-50">
-          <Icon name="camera" className="h-6 w-6 text-neutral-500" />
+          className="flex flex-col items-center gap-1 rounded-2xl border border-dashed border-indigo-300 bg-indigo-50 py-5 text-indigo-700 transition hover:bg-indigo-100">
+          <Icon name="camera" className="h-6 w-6 text-indigo-500" />
           <span className="text-sm font-medium">ถ่ายรูป</span>
         </button>
         <button type="button" onClick={() => galleryRef.current.click()}

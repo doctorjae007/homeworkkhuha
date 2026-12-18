@@ -122,7 +122,7 @@ export default function RoomForm() {
             <div className="flex flex-wrap gap-2">
               {['', ...classrooms].map((c) => (
                 <button type="button" key={c || 'all'} onClick={() => pickClassroom(c)}
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium ring-1 ${filter === c ? 'bg-neutral-900 text-white ring-neutral-900' : 'bg-white text-neutral-700 ring-neutral-300 hover:bg-neutral-50'}`}>
+                  className={`rounded-full px-3 py-1.5 text-sm font-medium ring-1 ${filter === c ? 'bg-indigo-600 text-white ring-indigo-600' : 'bg-white text-neutral-700 ring-neutral-300 hover:bg-neutral-50'}`}>
                   {c || 'ทุกห้อง'}
                 </button>
               ))}
