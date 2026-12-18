@@ -17,6 +17,16 @@ export default function Home() {
         </Link>
       }
     >
+      <Link to="/find" className="mb-5 block">
+        <Card className="flex items-center gap-3 bg-gradient-to-r from-indigo-50 to-white ring-indigo-200 transition hover:shadow-md">
+          <span className="text-3xl">🔍</span>
+          <div className="flex-1">
+            <p className="font-semibold text-slate-800">ดูงานค้างของนักเรียน</p>
+            <p className="text-sm text-slate-500">พิมพ์ชื่อ แล้วเห็นงานที่ยังไม่ส่งจากทุกวิชา</p>
+          </div>
+          <span className="text-indigo-600">›</span>
+        </Card>
+      </Link>
       <div className="mb-4">
         <h2 className="text-xl font-bold text-slate-800">ห้องเรียนทั้งหมด</h2>
         <p className="text-sm text-slate-500">ทุกคนดูได้ว่าใครส่งงานแล้ว — การแก้ไขต้องใช้รหัสผ่านของห้อง</p>

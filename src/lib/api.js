@@ -89,6 +89,8 @@ async function demo(action, p) {
   const subSet = (aid) =>
     Object.fromEntries(db.submissions.filter((s) => s.assignmentId === aid && s.submitted).map((s) => [s.studentId, s.updatedAt]))
   const pub = ({ passwordHash, ...r }) => r
+  const subOf = (sid) =>
+    Object.fromEntries(db.submissions.filter((s) => s.studentId === sid && s.submitted).map((s) => [s.assignmentId, s.updatedAt]))
 
   switch (action) {
     case 'ping':
@@ -151,6 +153,20 @@ async function demo(action, p) {
       db.rooms = db.rooms.filter((r) => r.roomId !== p.roomId)
       save(db)
       return { ok: true }
+    }
+    case 'studentWork': {
+      const student = db.students.find((s) => s.id === p.studentId)
+      if (!student) throw new Error('ไม่พบนักเรียนคนนี้')
+      const rooms = db.rooms.filter((r) => r.studentIds.includes(p.studentId)).map(({ roomId, subject, teacher, classroom }) => ({ roomId, subject, teacher, classroom }))
+      const byId = Object.fromEntries(rooms.map((r) => [r.roomId, r]))
+      const done = subOf(p.studentId)
+      return {
+        student,
+        rooms,
+        items: db.assignments
+          .filter((a) => byId[a.roomId])
+          .map((a) => ({ ...a, room: byId[a.roomId], submitted: !!done[a.assignmentId], submittedAt: done[a.assignmentId] || '' })),
+      }
     }
     case 'getAssignment': {
       const a = db.assignments.find((x) => x.assignmentId === p.assignmentId)

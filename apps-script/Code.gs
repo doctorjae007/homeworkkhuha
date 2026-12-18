@@ -308,6 +308,32 @@ const ACTIONS = {
     });
   },
 
+  /** งานทั้งหมดของนักเรียน 1 คน จากทุกห้องที่มีชื่ออยู่ (สำหรับผู้ปกครอง/นักเรียนดูงานค้าง) */
+  studentWork: function (p) {
+    const sid = String(p.studentId || '');
+    const student = students_().filter(function (s) { return String(s.id) === sid; })[0];
+    if (!student) throw new Error('ไม่พบนักเรียนคนนี้');
+    const rooms = {};
+    rows_('rooms').forEach(function (r) {
+      const ids = parseJson_(r.studentIds, []).map(String);
+      if (ids.indexOf(sid) >= 0) rooms[r.roomId] = { roomId: r.roomId, subject: r.subject, teacher: r.teacher, classroom: r.classroom };
+    });
+    const done = {};
+    rows_('submissions').forEach(function (s) {
+      if (String(s.studentId) === sid && (s.submitted === true || s.submitted === 'TRUE')) done[s.assignmentId] = iso_(s.updatedAt);
+    });
+    const items = rows_('assignments')
+      .filter(function (a) { return rooms[a.roomId]; })
+      .map(function (a) {
+        const o = publicAssignment_(a);
+        o.room = rooms[a.roomId];
+        o.submitted = !!done[a.assignmentId];
+        o.submittedAt = done[a.assignmentId] || '';
+        return o;
+      });
+    return { student: student, rooms: Object.keys(rooms).map(function (k) { return rooms[k]; }), items: items };
+  },
+
   getAssignment: function (p) {
     const a = rows_('assignments').filter(function (x) { return x.assignmentId === p.assignmentId; })[0];
     if (!a) throw new Error('ไม่พบงานนี้');
