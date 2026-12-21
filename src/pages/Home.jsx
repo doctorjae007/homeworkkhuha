@@ -38,7 +38,14 @@ export default function Home() {
         </div>
       </Link>
 
-      <Section title="ห้องเรียน">
+      <Section
+        title="ห้องเรียน"
+        action={
+          <Link to="/students" className="text-sm font-medium text-indigo-600 hover:underline">
+            รายชื่อนักเรียน
+          </Link>
+        }
+      >
         {(rooms?.length || 0) > 4 && (
           <input className={inputCls + ' mb-3'} placeholder="ค้นหาวิชา ครู หรือห้อง" value={q} onChange={(e) => setQ(e.target.value)} />
         )}

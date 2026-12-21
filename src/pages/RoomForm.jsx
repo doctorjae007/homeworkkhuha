@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import StudentPicker from '../components/StudentPicker'
-import { Button, Card, ErrorBox, Field, Layout, Spinner, inputCls, useApi, useRoomAuth } from '../components/ui'
-import { call, setRoomPassword } from '../lib/api'
+import { Button, Card, ErrorBox, Field, Icon, Layout, Spinner, inputCls, useApi, useRoomAuth } from '../components/ui'
+import { call, getTeacherCode, setRoomPassword, setTeacherCode } from '../lib/api'
 
 /** สร้างห้องใหม่ หรือแก้ไขห้อง (เมื่อมี roomId) */
 export default function RoomForm() {
@@ -11,9 +11,10 @@ export default function RoomForm() {
   const nav = useNavigate()
   const auth = useRoomAuth(roomId)
   const students = useApi('listStudents', {})
+  const config = useApi('config', {})
   const room = useApi(editing ? 'getRoom' : 'ping', { roomId }, [roomId])
 
-  const [form, setForm] = useState({ subject: '', teacher: '', classroom: '', password: '', password2: '', createCode: '' })
+  const [form, setForm] = useState({ subject: '', teacher: '', classroom: '', password: '', password2: '', createCode: getTeacherCode() })
   const [selected, setSelected] = useState([])
   const [filter, setFilter] = useState('')
   const [busy, setBusy] = useState(false)
@@ -63,6 +64,7 @@ export default function RoomForm() {
       } else {
         const { roomId: id } = await call('createRoom', { ...base, password: form.password, createCode: form.createCode })
         setRoomPassword(id, form.password)
+        setTeacherCode(form.createCode)
         nav(`/room/${id}`, { replace: true })
       }
     } catch (e) {
@@ -127,8 +129,11 @@ export default function RoomForm() {
                 </button>
               ))}
             </div>
+            <Link to="/students" className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline">
+              <Icon name="plus" className="h-4 w-4" /> ไม่มีห้องของคุณ? เพิ่มรายชื่อนักเรียน
+            </Link>
             {all.length === 0 ? (
-              <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">ยังไม่มีรายชื่อนักเรียน — ใส่รายชื่อในชีต “Students” ก่อน</p>
+              <p className="rounded-xl bg-amber-100/70 p-3 text-sm text-amber-800">ยังไม่มีรายชื่อนักเรียน — กด “เพิ่มรายชื่อนักเรียน” ด้านบนก่อน</p>
             ) : (
               <StudentPicker students={shown} selected={selected} onChange={setSelected} />
             )}
@@ -141,9 +146,9 @@ export default function RoomForm() {
               <input type="password" className={inputCls} required={!editing} minLength={4} placeholder="รหัสผ่าน" value={form.password} onChange={set('password')} />
               <input type="password" className={inputCls} required={!editing || !!form.password} placeholder="ยืนยันรหัสผ่าน" value={form.password2} onChange={set('password2')} />
             </div>
-            {!editing && (
-              <Field label="รหัสสร้างห้อง" hint="ใส่เฉพาะเมื่อผู้ดูแลตั้ง CREATE_CODE ไว้ใน Apps Script">
-                <input className={inputCls} placeholder="(ถ้ามี)" value={form.createCode} onChange={set('createCode')} />
+            {!editing && config.data?.requireCode && (
+              <Field label="รหัสครู *" hint="ขอรหัสนี้จากผู้ดูแลระบบ">
+                <input className={inputCls} type="password" required placeholder="รหัสครู" value={form.createCode} onChange={set('createCode')} />
               </Field>
             )}
           </Card>

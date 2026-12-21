@@ -222,6 +222,63 @@ const ACTIONS = {
     return students_().filter(function (s) { return !p.classroom || s.classroom === p.classroom; });
   },
 
+  /** ค่าตั้งที่หน้าเว็บต้องรู้ */
+  config: function () {
+    return { requireCode: !!PropertiesService.getScriptProperties().getProperty('CREATE_CODE') };
+  },
+
+  /** เพิ่มรายชื่อนักเรียนเข้าชีต Students — students: [{no, name, code}] */
+  addStudents: function (p) {
+    requireCreateCode_(p.createCode);
+    const classroom = String(p.classroom || '').trim();
+    if (!classroom) throw new Error('กรุณาใส่ชื่อห้องเรียน');
+    const list = (p.students || []).filter(function (s) { return String(s.name || '').trim(); });
+    if (!list.length) throw new Error('ไม่มีรายชื่อที่จะเพิ่ม');
+    return withLock_(function () {
+      const existing = students_();
+      const codes = {};
+      const keys = {};
+      existing.forEach(function (s) {
+        if (s.code) codes[s.code] = s;
+        keys[s.classroom + '#' + s.no] = s;
+      });
+      const rows = [];
+      const skipped = [];
+      list.forEach(function (s) {
+        const code = String(s.code || '').trim();
+        const no = Number(s.no) || '';
+        const name = String(s.name).replace(/\s+/g, ' ').trim();
+        if (code && codes[code]) return skipped.push(name + ' (รหัส ' + code + ' มีแล้ว)');
+        if (!code && no && keys[classroom + '#' + no]) return skipped.push(name + ' (เลขที่ ' + no + ' ซ้ำ)');
+        if (code) codes[code] = true;
+        if (no) keys[classroom + '#' + no] = true;
+        rows.push([classroom, no, name, code]);
+      });
+      if (rows.length) {
+        const sh = sheet_('students');
+        const start = sh.getLastRow() + 1;
+        sh.getRange(start, 4, rows.length, 1).setNumberFormat('@');
+        sh.getRange(start, 1, rows.length, 4).setValues(rows);
+      }
+      return { added: rows.length, skipped: skipped };
+    });
+  },
+
+  removeStudent: function (p) {
+    requireCreateCode_(p.createCode);
+    return withLock_(function () {
+      const target = rows_('students').filter(function (r) {
+        const classroom = String(r['ห้อง']).trim();
+        const code = String(r['รหัสนักเรียน'] || '').trim();
+        const no = r['เลขที่'] === '' ? '' : Number(r['เลขที่']);
+        return (code || classroom + '#' + no) === String(p.studentId);
+      })[0];
+      if (!target) throw new Error('ไม่พบนักเรียนคนนี้');
+      sheet_('students').deleteRow(target._row);
+      return { ok: true };
+    });
+  },
+
   listRooms: function () {
     const counts = {};
     rows_('assignments').forEach(function (a) { counts[a.roomId] = (counts[a.roomId] || 0) + 1; });
@@ -262,8 +319,7 @@ const ACTIONS = {
   },
 
   createRoom: function (p) {
-    const code = PropertiesService.getScriptProperties().getProperty('CREATE_CODE');
-    if (code && p.createCode !== code) throw new Error('รหัสสำหรับสร้างห้องไม่ถูกต้อง');
+    requireCreateCode_(p.createCode);
     if (!p.subject) throw new Error('กรุณาใส่ชื่อวิชา');
     if (!p.password || String(p.password).length < 4) throw new Error('รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร');
     return withLock_(function () {
@@ -415,6 +471,12 @@ const ACTIONS = {
     });
   },
 };
+
+/** ถ้าตั้ง CREATE_CODE ไว้ ต้องใส่รหัสนี้จึงจะสร้างห้อง/เพิ่มรายชื่อได้ */
+function requireCreateCode_(given) {
+  const code = PropertiesService.getScriptProperties().getProperty('CREATE_CODE');
+  if (code && String(given || '').trim() !== code) throw new Error('รหัสครูไม่ถูกต้อง');
+}
 
 function deleteAssignmentRows_(a) {
   parseJson_(a.images, []).forEach(function (id) {

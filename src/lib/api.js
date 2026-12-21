@@ -100,6 +100,37 @@ async function demo(action, p) {
       db.students.forEach((s) => (m[s.classroom] = (m[s.classroom] || 0) + 1))
       return Object.keys(m).sort().map((c) => ({ classroom: c, count: m[c] }))
     }
+    case 'config':
+      return { requireCode: false }
+    case 'addStudents': {
+      const classroom = String(p.classroom || '').trim()
+      if (!classroom) throw new Error('กรุณาใส่ชื่อห้องเรียน')
+      const codes = new Set(db.students.filter((s) => s.code).map((s) => s.code))
+      const keys = new Set(db.students.map((s) => s.classroom + '#' + s.no))
+      let added = 0
+      const skipped = []
+      for (const s of p.students || []) {
+        const name = String(s.name || '').replace(/\s+/g, ' ').trim()
+        if (!name) continue
+        const code = String(s.code || '').trim()
+        const no = Number(s.no) || ''
+        if (code && codes.has(code)) { skipped.push(`${name} (รหัส ${code} มีแล้ว)`); continue }
+        if (!code && no && keys.has(classroom + '#' + no)) { skipped.push(`${name} (เลขที่ ${no} ซ้ำ)`); continue }
+        if (code) codes.add(code)
+        keys.add(classroom + '#' + no)
+        db.students.push({ classroom, no, name, code, id: code || classroom + '#' + no })
+        added++
+      }
+      save(db)
+      return { added, skipped }
+    }
+    case 'removeStudent': {
+      const before = db.students.length
+      db.students = db.students.filter((s) => s.id !== p.studentId)
+      if (db.students.length === before) throw new Error('ไม่พบนักเรียนคนนี้')
+      save(db)
+      return { ok: true }
+    }
     case 'listStudents':
       return db.students.filter((s) => !p.classroom || s.classroom === p.classroom)
     case 'listRooms':
@@ -221,3 +252,7 @@ async function demo(action, p) {
       throw new Error('ไม่รู้จักคำสั่ง: ' + action)
   }
 }
+
+// ---------- รหัสครู (CREATE_CODE) จำไว้ในแท็บนี้ ----------
+export const getTeacherCode = () => sessionStorage.getItem('hw-teacher-code') || ''
+export const setTeacherCode = (c) => sessionStorage.setItem('hw-teacher-code', c || '')
