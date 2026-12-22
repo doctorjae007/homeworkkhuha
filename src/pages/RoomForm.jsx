@@ -78,7 +78,7 @@ export default function RoomForm() {
   const remove = async (pw) => {
     await call('deleteRoom', { roomId, password: pw })
     setRoomPassword(roomId, '')
-    nav('/', { replace: true })
+    nav('/teacher', { replace: true })
   }
 
 

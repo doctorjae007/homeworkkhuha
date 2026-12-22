@@ -24,7 +24,16 @@ export function StudentSearch() {
   }, [q, students])
 
   return (
-    <Layout back="/" title="ค้นหางานค้าง">
+    <Layout
+      title={
+        <span className="flex items-center gap-2">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-500 text-white">
+            <Icon name="file" className="h-4 w-4" />
+          </span>
+          ห้องการบ้าน
+        </span>
+      }
+    >
       <div className="mb-5">
         <h2 className="text-2xl font-bold tracking-tight text-neutral-900">ดูงานที่ยังไม่ส่ง</h2>
         <p className="mt-1 text-sm text-neutral-600">พิมพ์ชื่อหรือรหัสนักเรียน แล้วเลือกชื่อ</p>
@@ -55,6 +64,11 @@ export function StudentSearch() {
           </Card>
         )
       )}
+      <div className="mt-16 text-center">
+        <Link to="/teacher" className="text-sm text-neutral-400 hover:text-indigo-600 hover:underline">
+          สำหรับครู
+        </Link>
+      </div>
     </Layout>
   )
 }
@@ -70,13 +84,13 @@ export function StudentWork() {
 
   if (loading && !data)
     return (
-      <Layout back="/find" title="งานของนักเรียน">
+      <Layout back="/" title="งานของนักเรียน">
         <Spinner />
       </Layout>
     )
   if (!data)
     return (
-      <Layout back="/find" title="งานของนักเรียน">
+      <Layout back="/" title="งานของนักเรียน">
         <ErrorBox error={error} onRetry={reload} />
       </Layout>
     )
@@ -97,7 +111,7 @@ export function StudentWork() {
     .sort((x, y) => y.late - x.late || y.pending.length - x.pending.length || x.room.subject.localeCompare(y.room.subject, 'th'))
 
   return (
-    <Layout back="/find" title={student.name}>
+    <Layout back="/" title={student.name}>
       <div className="mb-5">
         <h2 className="text-2xl font-bold tracking-tight text-neutral-900">{student.name}</h2>
         <p className="mt-1 text-sm text-neutral-600">

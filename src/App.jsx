@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import Home from './pages/Home'
 import RoomForm from './pages/RoomForm'
 import Room from './pages/Room'
@@ -12,7 +12,8 @@ import { Layout } from './components/ui'
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
+      <Route path="/" element={<StudentSearch />} />
+      <Route path="/teacher" element={<Home />} />
       <Route path="/new" element={<RoomForm />} />
       <Route path="/room/:roomId" element={<Room />} />
       <Route path="/room/:roomId/edit" element={<RoomForm />} />
@@ -20,7 +21,7 @@ export default function App() {
       <Route path="/a/:assignmentId" element={<Assignment />} />
       <Route path="/a/:assignmentId/edit" element={<EditAssignment />} />
       <Route path="/students" element={<Roster />} />
-      <Route path="/find" element={<StudentSearch />} />
+      <Route path="/find" element={<Navigate to="/" replace />} />
       <Route path="/s/:studentId" element={<StudentWork />} />
       <Route path="*" element={<Layout back="/">ไม่พบหน้านี้</Layout>} />
     </Routes>

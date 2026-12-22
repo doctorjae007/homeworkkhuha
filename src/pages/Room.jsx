@@ -34,7 +34,7 @@ export default function Room() {
   }
 
   return (
-    <Layout back="/" title={room?.subject || 'ห้องเรียน'} right={<EditToggle auth={auth} />}>
+    <Layout back="/teacher" title={room?.subject || 'ห้องเรียน'} right={<EditToggle auth={auth} />}>
       <ErrorBox error={error} onRetry={reload} />
       {loading && !room ? (
         <Spinner />

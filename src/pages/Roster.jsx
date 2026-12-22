@@ -70,7 +70,7 @@ export default function Roster() {
   }
 
   return (
-    <Layout back="/" title="รายชื่อนักเรียน">
+    <Layout back="/teacher" title="รายชื่อนักเรียน">
       <div className="mb-6">
         <h2 className="text-2xl font-bold tracking-tight text-neutral-900">รายชื่อนักเรียน</h2>
         <p className="mt-1 text-sm text-neutral-600">เพิ่มรายชื่อห้องเรียนของคุณ เพื่อใช้ตอนสร้างห้องวิชา</p>
