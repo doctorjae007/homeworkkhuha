@@ -43,6 +43,11 @@ export function StudentSearch() {
           ห้องการบ้าน
         </span>
       }
+      right={
+        <Link to="/teacher" className="flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100">
+          <Icon name="lock" className="h-4 w-4" /> สำหรับครู
+        </Link>
+      }
     >
       <div className="mb-5">
         <h2 className="text-2xl font-bold tracking-tight text-neutral-900">ดูงานที่ยังไม่ส่ง</h2>
