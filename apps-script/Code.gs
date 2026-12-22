@@ -436,6 +436,30 @@ const ACTIONS = {
     });
   },
 
+  /** แก้ไขงาน: ชื่อ รายละเอียด วันส่ง ลบรูปที่เลือก (removeImages) และเพิ่มรูปใหม่ (images) */
+  updateAssignment: function (p) {
+    requireRoomPassword_(p.roomId, p.password);
+    if (p.title !== undefined && !String(p.title).trim()) throw new Error('กรุณาใส่ชื่องาน');
+    const newIds = saveImages_(p.images, p.title || 'งาน');
+    return withLock_(function () {
+      const a = rows_('assignments').filter(function (x) { return x.assignmentId === p.assignmentId && x.roomId === p.roomId; })[0];
+      if (!a) throw new Error('ไม่พบงานนี้');
+      const remove = {};
+      (p.removeImages || []).forEach(function (id) { remove[id] = true; });
+      const images = parseJson_(a.images, []).filter(function (id) {
+        if (!remove[id]) return true;
+        try { DriveApp.getFileById(id).setTrashed(true); } catch (e) { /* ข้าม */ }
+        return false;
+      }).concat(newIds);
+      const sh = sheet_('assignments');
+      if (p.title !== undefined) sh.getRange(a._row, 3).setValue(String(p.title).trim());
+      if (p.description !== undefined) sh.getRange(a._row, 4).setValue(String(p.description));
+      if (p.dueDate !== undefined) sh.getRange(a._row, 5).setNumberFormat('@').setValue(p.dueDate || '');
+      sh.getRange(a._row, 6).setValue(JSON.stringify(images));
+      return { ok: true, images: images };
+    });
+  },
+
   deleteAssignment: function (p) {
     requireRoomPassword_(p.roomId, p.password);
     return withLock_(function () {

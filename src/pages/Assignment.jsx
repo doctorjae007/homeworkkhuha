@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import PhotoPicker from '../components/PhotoPicker'
 import { Badge, Button, Card, EditToggle, ErrorBox, Icon, Layout, Modal, Progress, Spinner, Tabs, tint, useApi, useRoomAuth } from '../components/ui'
 import { call, imageLink, imageUrl } from '../lib/api'
@@ -62,7 +62,7 @@ export default function Assignment() {
   }
 
   const remove = async () => {
-    if (!confirm(`ลบงาน “${data.assignment.title}” พร้อมรูปและข้อมูลการส่งทั้งหมด?`)) return
+    if (!confirm(`ลบงาน “${data.assignment.title}” พร้อมรูปและข้อมูลการส่งทั้งหมด?\nลบแล้วกู้คืนไม่ได้`)) return
     setBusy(true)
     try {
       await call('deleteAssignment', { roomId, password: auth.password, assignmentId })
@@ -117,6 +117,11 @@ export default function Assignment() {
         )}
         {auth.canEdit && (
           <div className="mt-4 flex flex-wrap gap-2">
+            <Link to={`/a/${assignmentId}/edit`}>
+              <Button variant="secondary" className="py-2">
+                <Icon name="settings" className="h-4 w-4" /> แก้ไขงาน / รูป
+              </Button>
+            </Link>
             <Button variant="secondary" className="py-2" onClick={() => setAddOpen(true)}>
               <Icon name="camera" className="h-4 w-4" /> เพิ่มรูป
             </Button>

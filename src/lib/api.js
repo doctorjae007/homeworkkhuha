@@ -230,6 +230,19 @@ async function demo(action, p) {
       save(db)
       return { images: a.images }
     }
+    case 'updateAssignment': {
+      await auth(p.roomId, p.password)
+      const a = db.assignments.find((x) => x.assignmentId === p.assignmentId)
+      if (!a) throw new Error('ไม่พบงานนี้')
+      if (p.title !== undefined && !String(p.title).trim()) throw new Error('กรุณาใส่ชื่องาน')
+      if (p.title !== undefined) a.title = p.title.trim()
+      if (p.description !== undefined) a.description = p.description
+      if (p.dueDate !== undefined) a.dueDate = p.dueDate || ''
+      const rm = new Set(p.removeImages || [])
+      a.images = a.images.filter((id) => !rm.has(id)).concat((p.images || []).map((i) => `data:${i.mime};base64,${i.data}`))
+      save(db)
+      return { ok: true, images: a.images }
+    }
     case 'deleteAssignment': {
       await auth(p.roomId, p.password)
       db.assignments = db.assignments.filter((a) => a.assignmentId !== p.assignmentId)

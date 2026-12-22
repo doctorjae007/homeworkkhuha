@@ -5,6 +5,7 @@ import Room from './pages/Room'
 import NewAssignment from './pages/NewAssignment'
 import Assignment from './pages/Assignment'
 import Roster from './pages/Roster'
+import EditAssignment from './pages/EditAssignment'
 import { StudentSearch, StudentWork } from './pages/Student'
 import { Layout } from './components/ui'
 
@@ -17,6 +18,7 @@ export default function App() {
       <Route path="/room/:roomId/edit" element={<RoomForm />} />
       <Route path="/room/:roomId/new" element={<NewAssignment />} />
       <Route path="/a/:assignmentId" element={<Assignment />} />
+      <Route path="/a/:assignmentId/edit" element={<EditAssignment />} />
       <Route path="/students" element={<Roster />} />
       <Route path="/find" element={<StudentSearch />} />
       <Route path="/s/:studentId" element={<StudentWork />} />
