@@ -11,23 +11,14 @@ export default function Room() {
   const [tab, setTab] = useState('work')
   const [copied, setCopied] = useState(false)
   const nav = useNavigate()
-  // { type: 'delete' | 'edit', a: assignment }
+  // { type: 'delete', a: assignment }
   const [ask, setAsk] = useState(null)
 
-  const editWork = (a) => {
-    if (auth.canEdit) nav(`/a/${a.assignmentId}/edit`)
-    else setAsk({ type: 'edit', a })
-  }
+  const editWork = (a) => nav(`/a/${a.assignmentId}/edit`)
 
   const confirmAsk = async (pw) => {
-    const { type, a } = ask
-    if (type === 'edit') {
-      await auth.unlock(pw)
-      nav(`/a/${a.assignmentId}/edit`)
-    } else {
-      await call('deleteAssignment', { roomId, password: pw, assignmentId: a.assignmentId })
-      await reload(true)
-    }
+    await call('deleteAssignment', { roomId, password: pw, assignmentId: ask.a.assignmentId })
+    await reload(true)
   }
 
   const share = async () => {
@@ -114,6 +105,7 @@ export default function Room() {
                         <Progress value={a.submittedCount} total={room.students.length} />
                       </div>
                     </Link>
+                    {auth.canEdit && (
                     <div className="flex shrink-0 flex-col justify-center gap-1 border-l border-neutral-100 px-2">
                       <button onClick={() => editWork(a)} title="แก้ไข / อัปเดตงาน" aria-label={`แก้ไข ${a.title}`}
                         className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 hover:bg-indigo-100 hover:text-indigo-700">
@@ -124,6 +116,7 @@ export default function Room() {
                         <Icon name="trash" className="h-[18px] w-[18px]" />
                       </button>
                     </div>
+                    )}
                     </div>
                   )
                 })}
