@@ -86,6 +86,16 @@ export function StudentWork() {
   const done = items.filter((a) => a.submitted).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
   const overdue = pending.filter((a) => dueStatus(a.dueDate)?.tone === 'red').length
 
+  // จัดกลุ่มตามวิชา: วิชาที่เลยกำหนดมากสุด → ค้างมากสุด → ชื่อวิชา (ก-ฮ) ; วิชาที่ส่งครบอยู่ท้าย
+  const isLate = (a) => dueStatus(a.dueDate)?.tone === 'red'
+  const groups = rooms
+    .map((room) => {
+      const mine = items.filter((a) => a.room.roomId === room.roomId)
+      const p = pending.filter((a) => a.room.roomId === room.roomId)
+      return { room, total: mine.length, pending: p, late: p.filter(isLate).length }
+    })
+    .sort((x, y) => y.late - x.late || y.pending.length - x.pending.length || x.room.subject.localeCompare(y.room.subject, 'th'))
+
   return (
     <Layout back="/find" title={student.name}>
       <div className="mb-5">
@@ -108,15 +118,62 @@ export function StudentWork() {
         ))}
       </div>
 
-      <Section title="งานที่ยังไม่ส่ง" className="mb-6">
-        {pending.length === 0 ? (
-          <Empty>{items.length ? 'ส่งงานครบทุกชิ้นแล้ว' : 'ยังไม่มีงานที่สั่ง'}</Empty>
+      <Section title="งานค้างแยกตามรายวิชา" className="mb-6">
+        {items.length === 0 ? (
+          <Empty>ยังไม่มีงานที่สั่ง</Empty>
         ) : (
-          <Card className="divide-y divide-neutral-100 p-0">
-            {pending.map((a) => (
-              <WorkRow key={a.assignmentId} a={a} />
-            ))}
-          </Card>
+          <>
+            <p className="mb-2 px-1 text-sm text-neutral-600">เรียงวิชาที่มีงานเลยกำหนดมากที่สุดขึ้นก่อน งานในแต่ละวิชาเรียงตามวันส่ง</p>
+            <Card className="overflow-hidden p-0">
+              <table className="w-full table-fixed border-collapse text-left">
+                <thead>
+                  <tr className="bg-neutral-50 text-sm text-neutral-600">
+                    <th className="px-3 py-2.5 font-semibold">ชิ้นงาน</th>
+                    <th className="w-[4.9rem] px-1.5 py-2.5 font-semibold">กำหนดส่ง</th>
+                    <th className="w-[5.9rem] px-2 py-2.5 text-right font-semibold">สถานะ</th>
+                  </tr>
+                </thead>
+                {groups.map((g) => (
+                  <tbody key={g.room.roomId} className="border-t border-neutral-200">
+                    <tr className={tint(g.room.subject).soft}>
+                      <th colSpan={3} className="px-3 py-2 text-left">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="min-w-0 truncate text-base font-bold">
+                            {g.room.subject}
+                            {g.room.teacher && <span className="ml-1.5 text-sm font-medium opacity-75">ครู{g.room.teacher.replace(/^ครู/, '')}</span>}
+                          </span>
+                          <span className="shrink-0 text-sm font-semibold">
+                            {g.pending.length ? `ค้าง ${g.pending.length}` : 'ส่งครบ ✓'}
+                            <span className="font-normal opacity-75"> / {g.total}</span>
+                          </span>
+                        </div>
+                      </th>
+                    </tr>
+                    {g.pending.length === 0 ? (
+                      <tr>
+                        <td colSpan={3} className="px-3 py-2.5 text-sm text-emerald-700">ไม่มีงานค้างในวิชานี้</td>
+                      </tr>
+                    ) : (
+                      g.pending.map((a) => {
+                        const due = dueStatus(a.dueDate)
+                        return (
+                          <tr key={a.assignmentId} className="border-t border-neutral-100 align-top hover:bg-neutral-50">
+                            <td className="px-3 py-2.5">
+                              <Link to={`/a/${a.assignmentId}`} className="block break-words text-[0.95rem] font-medium leading-snug text-neutral-900 underline-offset-2 hover:underline">
+                                {a.title}
+                              </Link>
+                            </td>
+                            <td className="px-1.5 py-2.5 text-sm tabular-nums text-neutral-700">{a.dueDate ? thaiDate(a.dueDate) : '—'}</td>
+                            <td className="whitespace-nowrap px-2 py-2.5 text-right">{due ? <Badge tone={due.tone}>{due.label}</Badge> : <Badge>ยังไม่ส่ง</Badge>}</td>
+                          </tr>
+                        )
+                      })
+                    )}
+                  </tbody>
+                ))}
+              </table>
+            </Card>
+          </>
         )}
       </Section>
 
