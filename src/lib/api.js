@@ -40,6 +40,7 @@ export const setRoomPassword = (roomId, pw) =>
 // =====================================================================
 const DB_KEY = 'hw-demo-db'
 const DEMO_ADMIN = 'admin1234'
+const DEMO_TEACHER = 'teacher1234' // โหมดทดลอง: รหัสครู
 
 function seed() {
   const names = [
@@ -103,7 +104,10 @@ async function demo(action, p) {
       return Object.keys(m).sort().map((c) => ({ classroom: c, count: m[c] }))
     }
     case 'config':
-      return { requireCode: false }
+      return { requireCode: false, lockTeacher: true }
+    case 'verifyTeacher':
+      if (p.code !== DEMO_ADMIN && p.code !== DEMO_TEACHER) throw new Error('รหัสครูไม่ถูกต้อง')
+      return { ok: true, admin: p.code === DEMO_ADMIN }
     case 'addStudents': {
       const classroom = String(p.classroom || '').trim()
       if (!classroom) throw new Error('กรุณาใส่ชื่อห้องเรียน')
@@ -136,6 +140,7 @@ async function demo(action, p) {
     case 'listStudents':
       return db.students.filter((s) => !p.classroom || s.classroom === p.classroom)
     case 'listRooms':
+      if (p.code !== DEMO_ADMIN && p.code !== DEMO_TEACHER) throw new Error('รหัสครูไม่ถูกต้อง')
       return db.rooms
         .map((r) => {
           const { studentIds, ...o } = pub(r)

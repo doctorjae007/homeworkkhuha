@@ -1,13 +1,62 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Card, Empty, ErrorBox, Icon, Layout, Section, Spinner, SubjectMark, inputCls, useApi } from '../components/ui'
+import { Button, Card, Empty, ErrorBox, Icon, Layout, Section, Spinner, SubjectMark, inputCls } from '../components/ui'
+import { call, getTeacherCode, setTeacherCode } from '../lib/api'
 
 export default function Home() {
-  const { data: rooms, loading, error, reload } = useApi('listRooms', {})
+  const [code, setCode] = useState(getTeacherCode)
+  const [state, setState] = useState({ rooms: null, error: null, loading: true, locked: false })
+  const { rooms, error, loading } = state
+
+  const load = async (c = code) => {
+    setState((x) => ({ ...x, loading: true, error: null }))
+    try {
+      const rooms = await call('listRooms', { code: c })
+      setTeacherCode(c)
+      setState({ rooms, error: null, loading: false, locked: false })
+    } catch (e) {
+      const bad = /รหัสครู/.test(e.message)
+      if (bad) setTeacherCode('')
+      setState({ rooms: null, error: bad && !c ? null : e, loading: false, locked: bad })
+    }
+  }
+  const reload = () => load()
+  useEffect(() => {
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [q, setQ] = useState('')
   const shown = (rooms || []).filter(
     (r) => !q || [r.subject, r.teacher, r.classroom].some((v) => String(v || '').toLowerCase().includes(q.toLowerCase())),
   )
+
+  if (state.locked)
+    return (
+      <Layout back="/" title="สำหรับครู">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            load(code.trim())
+          }}
+          className="mx-auto mt-6 max-w-sm"
+        >
+          <Card className="space-y-4 text-center">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600">
+              <Icon name="lock" className="h-6 w-6" />
+            </span>
+            <div>
+              <h2 className="text-xl font-bold text-neutral-900">สำหรับครูเท่านั้น</h2>
+              <p className="mt-1 text-sm text-neutral-600">ใส่รหัสครูเพื่อดูห้องเรียนทั้งหมด</p>
+            </div>
+            <input autoFocus type="password" className={inputCls} placeholder="รหัสครู" value={code} onChange={(e) => setCode(e.target.value)} />
+            <ErrorBox error={error} />
+            <Button className="w-full py-3" disabled={!code.trim() || loading}>
+              {loading ? 'กำลังตรวจสอบ...' : 'เข้าสู่หน้าครู'}
+            </Button>
+          </Card>
+        </form>
+      </Layout>
+    )
 
   return (
     <Layout

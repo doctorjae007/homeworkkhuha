@@ -231,7 +231,14 @@ const ACTIONS = {
 
   /** ค่าตั้งที่หน้าเว็บต้องรู้ */
   config: function () {
-    return { requireCode: !!PropertiesService.getScriptProperties().getProperty('CREATE_CODE') };
+    const props = PropertiesService.getScriptProperties();
+    return { requireCode: !!props.getProperty('CREATE_CODE'), lockTeacher: teacherLocked_() };
+  },
+
+  /** ตรวจรหัสเข้าหน้า "สำหรับครู" (รหัสครู CREATE_CODE หรือรหัสแอดมิน) */
+  verifyTeacher: function (p) {
+    requireTeacher_(p.code);
+    return { ok: true, admin: isAdmin_(p.code) };
   },
 
   /** เพิ่มรายชื่อนักเรียนเข้าชีต Students — students: [{no, name, code}] */
@@ -286,7 +293,8 @@ const ACTIONS = {
     });
   },
 
-  listRooms: function () {
+  listRooms: function (p) {
+    requireTeacher_(p.code);
     const counts = {};
     rows_('assignments').forEach(function (a) { counts[a.roomId] = (counts[a.roomId] || 0) + 1; });
     return rows_('rooms').map(function (r) {
@@ -504,6 +512,18 @@ const ACTIONS = {
 };
 
 /** ถ้าตั้ง CREATE_CODE ไว้ ต้องใส่รหัสนี้จึงจะสร้างห้อง/เพิ่มรายชื่อได้ */
+/** หน้า "สำหรับครู" ล็อกเมื่อมีการตั้ง CREATE_CODE หรือ ADMIN_PASSWORD อย่างใดอย่างหนึ่ง */
+function teacherLocked_() {
+  const props = PropertiesService.getScriptProperties();
+  return !!(props.getProperty('CREATE_CODE') || props.getProperty('ADMIN_PASSWORD'));
+}
+
+function requireTeacher_(given) {
+  if (!teacherLocked_() || isAdmin_(given)) return;
+  const code = PropertiesService.getScriptProperties().getProperty('CREATE_CODE');
+  if (!code || String(given || '').trim() !== code) throw new Error('รหัสครูไม่ถูกต้อง');
+}
+
 function requireCreateCode_(given) {
   if (isAdmin_(given)) return;
   const code = PropertiesService.getScriptProperties().getProperty('CREATE_CODE');
