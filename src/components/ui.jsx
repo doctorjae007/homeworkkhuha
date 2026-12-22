@@ -13,6 +13,7 @@ const ICONS = {
   link: (<><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" /><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" /></>),
   settings: (<><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></>),
   plus: <path d="M12 5v14M5 12h14" />,
+  pencil: (<><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></>),
   check: <path d="M20 6L9 17l-5-5" />,
   x: <path d="M18 6L6 18M6 6l12 12" />,
   file: (<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></>),
@@ -296,4 +297,52 @@ export function SubjectMark({ name, size = 'h-11 w-11 text-base' }) {
   const t = tint(name)
   const ch = String(name || '?').replace(/^[^ก-ฮA-Za-z0-9]+/, '').slice(0, 1)
   return <span className={`flex shrink-0 items-center justify-center rounded-xl font-semibold ${size} ${t.soft}`}>{ch}</span>
+}
+
+/**
+ * หน้าต่างถามรหัสผ่านก่อนทำสิ่งสำคัญ (เช่น ลบ) — ถามทุกครั้ง
+ * onConfirm(password) ถ้า throw จะแสดงข้อความผิดพลาดในหน้าต่าง
+ */
+export function ConfirmPassword({ open, onClose, title, message, confirmLabel = 'ยืนยัน', danger = false, onConfirm }) {
+  const [pw, setPw] = useState('')
+  const [err, setErr] = useState(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (open) {
+      setPw('')
+      setErr(null)
+      setBusy(false)
+    }
+  }, [open])
+
+  const submit = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setErr(null)
+    try {
+      await onConfirm(pw)
+      onClose()
+    } catch (e) {
+      setErr(e)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal open={open} onClose={() => !busy && onClose()} title={title}>
+      <form onSubmit={submit} className="space-y-3">
+        {message && <p className="text-sm text-neutral-700">{message}</p>}
+        <input autoFocus type="password" className={inputCls} placeholder="รหัสผ่านห้อง หรือรหัสแอดมิน" value={pw} onChange={(e) => setPw(e.target.value)} />
+        <ErrorBox error={err} />
+        <div className="flex gap-2">
+          <Button type="button" variant="secondary" className="flex-1" disabled={busy} onClick={onClose}>
+            ยกเลิก
+          </Button>
+          <Button className={`flex-1 ${danger ? '!bg-rose-600 hover:!bg-rose-700 !shadow-rose-600/20' : ''}`} disabled={!pw || busy}>
+            {busy ? 'กำลังดำเนินการ...' : confirmLabel}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  )
 }

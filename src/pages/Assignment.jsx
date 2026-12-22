@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import PhotoPicker from '../components/PhotoPicker'
-import { Badge, Button, Card, EditToggle, ErrorBox, Icon, Layout, Modal, Progress, Spinner, Tabs, tint, useApi, useRoomAuth } from '../components/ui'
+import { Badge, Button, Card, ConfirmPassword, EditToggle, ErrorBox, Icon, Layout, Modal, Progress, Spinner, Tabs, tint, useApi, useRoomAuth } from '../components/ui'
 import { call, imageLink, imageUrl } from '../lib/api'
 import { dueStatus, thaiDate } from '../lib/format'
 
@@ -61,17 +61,12 @@ export default function Assignment() {
     }
   }
 
-  const remove = async () => {
-    if (!confirm(`ลบงาน “${data.assignment.title}” พร้อมรูปและข้อมูลการส่งทั้งหมด?\nลบแล้วกู้คืนไม่ได้`)) return
-    setBusy(true)
-    try {
-      await call('deleteAssignment', { roomId, password: auth.password, assignmentId })
-      nav(`/room/${roomId}`, { replace: true })
-    } catch (e) {
-      setErr(e)
-      setBusy(false)
-    }
+  const [askDelete, setAskDelete] = useState(false)
+  const remove = async (pw) => {
+    await call('deleteAssignment', { roomId, password: pw, assignmentId })
+    nav(`/room/${roomId}`, { replace: true })
   }
+
 
   if (loading && !data)
     return (
@@ -125,7 +120,7 @@ export default function Assignment() {
             <Button variant="secondary" className="py-2" onClick={() => setAddOpen(true)}>
               <Icon name="camera" className="h-4 w-4" /> เพิ่มรูป
             </Button>
-            <Button variant="danger" className="py-2" onClick={remove} disabled={busy}>
+            <Button variant="danger" className="py-2" onClick={() => setAskDelete(true)} disabled={busy}>
               <Icon name="trash" className="h-4 w-4" /> ลบงาน
             </Button>
           </div>
@@ -202,6 +197,15 @@ export default function Assignment() {
           </Button>
         </div>
       </Modal>
+      <ConfirmPassword
+        open={askDelete}
+        onClose={() => setAskDelete(false)}
+        danger
+        title={'ลบงานนี้?'}
+        message={`“${data.assignment.title}” พร้อมรูปและข้อมูลการส่งจะถูกลบ และกู้คืนไม่ได้`}
+        confirmLabel={'ลบงาน'}
+        onConfirm={remove}
+      />
     </Layout>
   )
 }

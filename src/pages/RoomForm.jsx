@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import StudentPicker from '../components/StudentPicker'
-import { Button, Card, ErrorBox, Field, Icon, Layout, Spinner, inputCls, useApi, useRoomAuth } from '../components/ui'
+import { Button, Card, ConfirmPassword, ErrorBox, Field, Icon, Layout, Spinner, inputCls, useApi, useRoomAuth } from '../components/ui'
 import { call, getTeacherCode, setRoomPassword, setTeacherCode } from '../lib/api'
 
 /** สร้างห้องใหม่ หรือแก้ไขห้อง (เมื่อมี roomId) */
@@ -74,18 +74,13 @@ export default function RoomForm() {
     }
   }
 
-  const remove = async () => {
-    if (!confirm(`ลบห้อง “${form.subject}” พร้อมงานและรูปทั้งหมด?\nการลบนี้ย้อนกลับไม่ได้`)) return
-    setBusy(true)
-    try {
-      await call('deleteRoom', { roomId, password: auth.password })
-      setRoomPassword(roomId, '')
-      nav('/', { replace: true })
-    } catch (e) {
-      setErr(e)
-      setBusy(false)
-    }
+  const [askDelete, setAskDelete] = useState(false)
+  const remove = async (pw) => {
+    await call('deleteRoom', { roomId, password: pw })
+    setRoomPassword(roomId, '')
+    nav('/', { replace: true })
   }
+
 
   if (editing && !auth.canEdit)
     return (
@@ -158,12 +153,21 @@ export default function RoomForm() {
             {busy ? 'กำลังบันทึก...' : editing ? 'บันทึกการแก้ไข' : `สร้างห้อง (${selected.length} คน)`}
           </Button>
           {editing && (
-            <Button type="button" variant="danger" className="w-full" disabled={busy} onClick={remove}>
+            <Button type="button" variant="danger" className="w-full" disabled={busy} onClick={() => setAskDelete(true)}>
               ลบห้องนี้
             </Button>
           )}
         </form>
       )}
+      <ConfirmPassword
+        open={askDelete}
+        onClose={() => setAskDelete(false)}
+        danger
+        title={'ลบห้องนี้?'}
+        message={`ห้อง “${form.subject}” พร้อมงาน รูป และข้อมูลการส่งทั้งหมดจะถูกลบ และกู้คืนไม่ได้`}
+        confirmLabel={'ลบห้อง'}
+        onConfirm={remove}
+      />
     </Layout>
   )
 }

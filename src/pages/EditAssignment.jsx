@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import PhotoPicker from '../components/PhotoPicker'
-import { Button, Card, ErrorBox, Field, Icon, Layout, Spinner, inputCls, useApi, useRoomAuth } from '../components/ui'
+import { Button, Card, ConfirmPassword, ErrorBox, Field, Icon, Layout, Spinner, inputCls, useApi, useRoomAuth } from '../components/ui'
 import { call, imageUrl } from '../lib/api'
 
 /** แก้ไขงานที่สั่งไปแล้ว: ชื่อ รายละเอียด วันส่ง ลบรูปที่แนบผิด และเพิ่มรูปใหม่ */
@@ -52,17 +52,12 @@ export default function EditAssignment() {
     }
   }
 
-  const remove = async () => {
-    if (!confirm(`ลบงาน “${data.assignment.title}” พร้อมรูปและข้อมูลการส่งทั้งหมด?\nลบแล้วกู้คืนไม่ได้`)) return
-    setBusy(true)
-    try {
-      await call('deleteAssignment', { roomId, password: auth.password, assignmentId })
-      nav(`/room/${roomId}`, { replace: true })
-    } catch (e) {
-      setErr(e)
-      setBusy(false)
-    }
+  const [askDelete, setAskDelete] = useState(false)
+  const remove = async (pw) => {
+    await call('deleteAssignment', { roomId, password: pw, assignmentId })
+    nav(`/room/${roomId}`, { replace: true })
   }
+
 
   if (loading && !data)
     return (
@@ -139,10 +134,19 @@ export default function EditAssignment() {
         <Button className="w-full py-3 text-base" disabled={busy || !form.title.trim()}>
           {busy ? (photos.length ? `กำลังอัปโหลดรูป ${photos.length} รูป...` : 'กำลังบันทึก...') : 'บันทึกการแก้ไข'}
         </Button>
-        <Button type="button" variant="danger" className="w-full" disabled={busy} onClick={remove}>
+        <Button type="button" variant="danger" className="w-full" disabled={busy} onClick={() => setAskDelete(true)}>
           <Icon name="trash" className="h-4 w-4" /> ลบงานนี้
         </Button>
       </form>
+      <ConfirmPassword
+        open={askDelete}
+        onClose={() => setAskDelete(false)}
+        danger
+        title={'ลบงานนี้?'}
+        message={`“${data.assignment.title}” พร้อมรูปและข้อมูลการส่งจะถูกลบ และกู้คืนไม่ได้`}
+        confirmLabel={'ลบงาน'}
+        onConfirm={remove}
+      />
     </Layout>
   )
 }

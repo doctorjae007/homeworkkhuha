@@ -182,8 +182,15 @@ function findRoom_(roomId) {
   return r;
 }
 
+/** รหัสแอดมินหลัก (ตั้งใน Script Properties ชื่อ ADMIN_PASSWORD) ใช้แทนรหัสผ่านได้ทุกห้อง */
+function isAdmin_(password) {
+  const admin = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
+  return !!admin && !!password && String(password) === admin;
+}
+
 function requireRoomPassword_(roomId, password) {
   const r = findRoom_(roomId);
+  if (isAdmin_(password)) return r;
   if (!password || hash_(password) !== r.passwordHash) throw new Error('รหัสผ่านห้องไม่ถูกต้อง');
   return r;
 }
@@ -315,7 +322,7 @@ const ACTIONS = {
 
   verifyRoom: function (p) {
     requireRoomPassword_(p.roomId, p.password);
-    return { ok: true };
+    return { ok: true, admin: isAdmin_(p.password) };
   },
 
   createRoom: function (p) {
@@ -498,6 +505,7 @@ const ACTIONS = {
 
 /** ถ้าตั้ง CREATE_CODE ไว้ ต้องใส่รหัสนี้จึงจะสร้างห้อง/เพิ่มรายชื่อได้ */
 function requireCreateCode_(given) {
+  if (isAdmin_(given)) return;
   const code = PropertiesService.getScriptProperties().getProperty('CREATE_CODE');
   if (code && String(given || '').trim() !== code) throw new Error('รหัสครูไม่ถูกต้อง');
 }

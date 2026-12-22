@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { Badge, Button, Card, EditToggle, Empty, ErrorBox, Icon, Layout, Progress, Spinner, SubjectMark, Tabs, tint, useApi, useRoomAuth } from '../components/ui'
-import { imageUrl } from '../lib/api'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Badge, Button, Card, ConfirmPassword, EditToggle, Empty, ErrorBox, Icon, Layout, Progress, Spinner, SubjectMark, Tabs, tint, useApi, useRoomAuth } from '../components/ui'
+import { call, imageUrl } from '../lib/api'
 import { dueStatus, thaiDate } from '../lib/format'
 
 export default function Room() {
@@ -10,6 +10,25 @@ export default function Room() {
   const { data: room, loading, error, reload } = useApi('getRoom', { roomId }, [roomId])
   const [tab, setTab] = useState('work')
   const [copied, setCopied] = useState(false)
+  const nav = useNavigate()
+  // { type: 'delete' | 'edit', a: assignment }
+  const [ask, setAsk] = useState(null)
+
+  const editWork = (a) => {
+    if (auth.canEdit) nav(`/a/${a.assignmentId}/edit`)
+    else setAsk({ type: 'edit', a })
+  }
+
+  const confirmAsk = async (pw) => {
+    const { type, a } = ask
+    if (type === 'edit') {
+      await auth.unlock(pw)
+      nav(`/a/${a.assignmentId}/edit`)
+    } else {
+      await call('deleteAssignment', { roomId, password: pw, assignmentId: a.assignmentId })
+      await reload(true)
+    }
+  }
 
   const share = async () => {
     const url = location.href
@@ -74,7 +93,8 @@ export default function Room() {
                   const due = dueStatus(a.dueDate)
                   const done = a.submittedCount === room.students.length && room.students.length > 0
                   return (
-                    <Link key={a.assignmentId} to={`/a/${a.assignmentId}`} className="flex gap-3 px-4 py-3.5 first:rounded-t-2xl last:rounded-b-2xl hover:bg-indigo-50/40">
+                    <div key={a.assignmentId} className="flex items-stretch first:rounded-t-2xl last:rounded-b-2xl hover:bg-indigo-50/40">
+                    <Link to={`/a/${a.assignmentId}`} className="flex min-w-0 flex-1 gap-3 py-3.5 pl-4 pr-2">
                       {a.images[0] ? (
                         <img src={imageUrl(a.images[0], 300)} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl bg-neutral-100 object-cover" />
                       ) : (
@@ -94,6 +114,17 @@ export default function Room() {
                         <Progress value={a.submittedCount} total={room.students.length} />
                       </div>
                     </Link>
+                    <div className="flex shrink-0 flex-col justify-center gap-1 border-l border-neutral-100 px-2">
+                      <button onClick={() => editWork(a)} title="แก้ไข / อัปเดตงาน" aria-label={`แก้ไข ${a.title}`}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 hover:bg-indigo-100 hover:text-indigo-700">
+                        <Icon name="pencil" className="h-[18px] w-[18px]" />
+                      </button>
+                      <button onClick={() => setAsk({ type: 'delete', a })} title="ลบงาน" aria-label={`ลบ ${a.title}`}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 hover:bg-rose-100 hover:text-rose-600">
+                        <Icon name="trash" className="h-[18px] w-[18px]" />
+                      </button>
+                    </div>
+                    </div>
                   )
                 })}
               </Card>
@@ -120,6 +151,16 @@ export default function Room() {
           )}
         </>
       ) : null}
+
+      <ConfirmPassword
+        open={!!ask}
+        onClose={() => setAsk(null)}
+        danger={ask?.type === 'delete'}
+        title={ask?.type === 'delete' ? 'ลบงานนี้?' : 'ใส่รหัสเพื่อแก้ไขงาน'}
+        message={ask?.type === 'delete' ? `“${ask.a.title}” พร้อมรูปและข้อมูลการส่งจะถูกลบ และกู้คืนไม่ได้` : `แก้ไขหรืออัปเดต “${ask?.a.title}”`}
+        confirmLabel={ask?.type === 'delete' ? 'ลบงาน' : 'ไปแก้ไข'}
+        onConfirm={confirmAsk}
+      />
     </Layout>
   )
 }

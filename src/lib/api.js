@@ -39,6 +39,7 @@ export const setRoomPassword = (roomId, pw) =>
 // โหมดทดลอง: จำลอง backend เดียวกันด้วย localStorage
 // =====================================================================
 const DB_KEY = 'hw-demo-db'
+const DEMO_ADMIN = 'admin1234'
 
 function seed() {
   const names = [
@@ -83,6 +84,7 @@ async function demo(action, p) {
   }
   const auth = async (id, pw) => {
     const r = room(id)
+    if (pw === DEMO_ADMIN) return r // โหมดทดลอง: รหัสแอดมินคือ admin1234
     if (!pw || (await hash(pw)) !== r.passwordHash) throw new Error('รหัสผ่านห้องไม่ถูกต้อง')
     return r
   }
