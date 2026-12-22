@@ -95,12 +95,27 @@ npm run build
 - ใช้แทน `CREATE_CODE` ได้ด้วย
 - ทุกครั้งที่กดลบ (งานหรือห้อง) ระบบจะถามรหัสผ่านห้องหรือรหัสแอดมินก่อนเสมอ
 
-### รหัสครู (แนะนำให้ตั้ง)
-ใน Apps Script → ⚙️ **การตั้งค่าโปรเจค** → **คุณสมบัติของสคริปต์** → เพิ่ม `CREATE_CODE` = รหัสครู แล้วแจ้งรหัสนี้ให้ครูเท่านั้น
-- หน้าแรกของเว็บมีแค่ช่องค้นหาชื่อนักเรียนสำหรับผู้ปกครอง
-- หน้า **"สำหรับครู"** (`#/teacher`) ที่แสดงรายการห้องทั้งหมด ต้องใส่รหัสครูหรือรหัสแอดมินก่อน (ตรวจที่ Apps Script)
-- การสร้างห้องและการเพิ่ม/ลบรายชื่อนักเรียนก็ต้องใช้รหัสครูเช่นกัน
-- ถ้าไม่ได้ตั้งทั้ง `CREATE_CODE` และ `ADMIN_PASSWORD` หน้าสำหรับครูจะเปิดได้โดยไม่ต้องใส่รหัส
+### ครูเข้าสู่ระบบด้วยบัญชี Google (แนะนำ)
+ครูจะเข้าหน้า "สำหรับครู" ได้เฉพาะอีเมลที่แอดมินเพิ่มไว้
+
+1. **สร้าง OAuth Client ID** ที่ https://console.cloud.google.com/apis/credentials
+   - ถ้ายังไม่มีโปรเจค ให้สร้างใหม่ → ตั้งค่า **OAuth consent screen** (เลือก External, ใส่ชื่อแอปและอีเมล แล้วกด Publish app)
+   - **Create credentials → OAuth client ID** → Application type: **Web application**
+   - **Authorized JavaScript origins**: `https://doctorjae007.github.io` (ถ้าทดสอบในเครื่องให้เพิ่ม `http://localhost:5173` ด้วย)
+   - คัดลอก **Client ID** (ลงท้ายด้วย `.apps.googleusercontent.com`)
+2. ใน Apps Script → ⚙️ **คุณสมบัติของสคริปต์** ให้เพิ่ม:
+   - `GOOGLE_CLIENT_ID` = Client ID จากข้อ 1
+   - `ADMIN_EMAIL` = อีเมล Google ของแอดมิน (หลายอีเมลให้คั่นด้วย `,`)
+3. Deploy เวอร์ชันใหม่ (ครั้งแรกจะขอสิทธิ์ "เชื่อมต่อบริการภายนอก" เพื่อตรวจการล็อกอินกับ Google ให้กดอนุญาต)
+4. แอดมินเข้า "สำหรับครู" → ล็อกอิน → **จัดการครู** → เพิ่มอีเมลครู (หรือพิมพ์ลงชีต `Teachers` โดยตรงก็ได้)
+
+เมื่อตั้ง `GOOGLE_CLIENT_ID` แล้ว:
+- การดูรายการห้อง สร้างห้อง และเพิ่ม/ลบรายชื่อนักเรียน ต้องล็อกอินด้วยอีเมลที่ได้รับสิทธิ์ (ไม่ใช้ `CREATE_CODE` แล้ว)
+- การแก้ไข/ลบงานในแต่ละห้องยังใช้รหัสผ่านห้องเหมือนเดิม
+- `ADMIN_PASSWORD` ใช้แทนได้ทุกที่ (กด "ใช้รหัสแอดมินแทน" ในหน้าล็อกอิน)
+
+### รหัสครูแบบเดิม (ใช้เมื่อไม่ได้ตั้ง GOOGLE_CLIENT_ID)
+ตั้ง `CREATE_CODE` = รหัสครู แล้วแจ้งให้ครู หน้า "สำหรับครู" จะถามรหัสนี้แทนการล็อกอิน Google
 
 ## โครงสร้างข้อมูลใน Sheet
 
@@ -109,6 +124,7 @@ npm run build
 | Students | ห้อง, เลขที่, ชื่อ-สกุล, รหัสนักเรียน |
 | Rooms | roomId, subject, teacher, classroom, studentIds (JSON), passwordHash, createdAt |
 | Assignments | assignmentId, roomId, title, description, dueDate, images (JSON ของ Drive file id), createdAt |
+| Teachers | email, name, addedAt (อีเมลครูที่เข้าใช้ได้) |
 | Submissions | assignmentId, studentId, submitted, updatedAt |
 
 รหัสผ่านเก็บแบบ hash (SHA-256) ไม่เก็บเป็นตัวอักษรจริง รูปในโฟลเดอร์ Drive ถูกตั้งเป็น "ทุกคนที่มีลิงก์ดูได้" เพื่อให้แสดงบนเว็บได้

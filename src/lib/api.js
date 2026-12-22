@@ -4,13 +4,19 @@
 const API_URL = (import.meta.env.VITE_API_URL || '').trim()
 export const DEMO = !API_URL
 
+// ส่ง Google ID token ของครู (ถ้าล็อกอินอยู่) ไปกับทุกคำสั่ง
+const authParams = () => {
+  const t = getIdToken()
+  return t ? { idToken: t } : {}
+}
+
 export async function call(action, params = {}) {
-  if (DEMO) return demo(action, params)
+  if (DEMO) return demo(action, { ...authParams(), ...params })
   // ใช้ text/plain เพื่อไม่ให้เบราว์เซอร์ส่ง preflight (Apps Script ไม่รองรับ CORS preflight)
   const res = await fetch(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action, ...params }),
+    body: JSON.stringify({ action, ...authParams(), ...params }),
     redirect: 'follow',
   })
   if (!res.ok) throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ (' + res.status + ')')
@@ -40,7 +46,7 @@ export const setRoomPassword = (roomId, pw) =>
 // =====================================================================
 const DB_KEY = 'hw-demo-db'
 const DEMO_ADMIN = 'admin1234'
-const DEMO_TEACHER = 'teacher1234' // โหมดทดลอง: รหัสครู
+const DEMO_ADMIN_EMAIL = 'admin@demo.com' // โหมดทดลอง: อีเมลแอดมิน
 
 function seed() {
   const names = [
@@ -95,6 +101,25 @@ async function demo(action, p) {
   const subOf = (sid) =>
     Object.fromEntries(db.submissions.filter((s) => s.studentId === sid && s.submitted).map((s) => [s.assignmentId, s.updatedAt]))
 
+  db.teachers ||= []
+  // จำลองการล็อกอิน Google: idToken = 'demo:<email>'
+  const who = () => {
+    const email = String(p.idToken || '').replace(/^demo:/, '').toLowerCase()
+    const row = db.teachers.find((t) => t.email === email)
+    const isAdmin = email === DEMO_ADMIN_EMAIL
+    return { email, name: row?.name || '', allowed: isAdmin || !!row, admin: isAdmin }
+  }
+  const teacher = () => {
+    if (p.code === DEMO_ADMIN) return
+    if (!p.idToken) throw new Error('กรุณาเข้าสู่ระบบด้วยบัญชี Google ของครู')
+    const w = who()
+    if (!w.allowed) throw new Error(`อีเมล ${w.email} ยังไม่ได้รับสิทธิ์ครู กรุณาติดต่อแอดมิน`)
+  }
+  const admin = () => {
+    if (p.code === DEMO_ADMIN || (p.idToken && who().admin)) return
+    throw new Error('เฉพาะแอดมินเท่านั้น')
+  }
+
   switch (action) {
     case 'ping':
       return { pong: true }
@@ -104,10 +129,33 @@ async function demo(action, p) {
       return Object.keys(m).sort().map((c) => ({ classroom: c, count: m[c] }))
     }
     case 'config':
-      return { requireCode: false, lockTeacher: true }
+      return { requireCode: false, lockTeacher: true, googleClientId: 'demo' }
     case 'verifyTeacher':
-      if (p.code !== DEMO_ADMIN && p.code !== DEMO_TEACHER) throw new Error('รหัสครูไม่ถูกต้อง')
+      teacher()
       return { ok: true, admin: p.code === DEMO_ADMIN }
+    case 'whoami':
+      if (!p.idToken) throw new Error('กรุณาเข้าสู่ระบบด้วยบัญชี Google')
+      return who()
+    case 'listTeachers':
+      admin()
+      return { admins: [DEMO_ADMIN_EMAIL], teachers: db.teachers }
+    case 'addTeacher': {
+      admin()
+      const email = String(p.email || '').trim().toLowerCase()
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('อีเมลไม่ถูกต้อง')
+      if (db.teachers.some((t) => t.email === email)) throw new Error('มีอีเมลนี้อยู่แล้ว')
+      db.teachers.push({ email, name: String(p.name || '').trim(), addedAt: new Date().toISOString() })
+      save(db)
+      return { ok: true }
+    }
+    case 'removeTeacher': {
+      admin()
+      const email = String(p.email || '').trim().toLowerCase()
+      if (!db.teachers.some((t) => t.email === email)) throw new Error('ไม่พบอีเมลนี้')
+      db.teachers = db.teachers.filter((t) => t.email !== email)
+      save(db)
+      return { ok: true }
+    }
     case 'addStudents': {
       const classroom = String(p.classroom || '').trim()
       if (!classroom) throw new Error('กรุณาใส่ชื่อห้องเรียน')
@@ -140,7 +188,7 @@ async function demo(action, p) {
     case 'listStudents':
       return db.students.filter((s) => !p.classroom || s.classroom === p.classroom)
     case 'listRooms':
-      if (p.code !== DEMO_ADMIN && p.code !== DEMO_TEACHER) throw new Error('รหัสครูไม่ถูกต้อง')
+      teacher()
       return db.rooms
         .map((r) => {
           const { studentIds, ...o } = pub(r)
@@ -276,3 +324,7 @@ async function demo(action, p) {
 // ---------- รหัสครู (CREATE_CODE) จำไว้ในแท็บนี้ ----------
 export const getTeacherCode = () => sessionStorage.getItem('hw-teacher-code') || ''
 export const setTeacherCode = (c) => sessionStorage.setItem('hw-teacher-code', c || '')
+
+// ---------- ครูที่ล็อกอินด้วย Google (ID token) จำไว้ในแท็บนี้ ----------
+export const getIdToken = () => sessionStorage.getItem('hw-id-token') || ''
+export const setIdToken = (t) => (t ? sessionStorage.setItem('hw-id-token', t) : sessionStorage.removeItem('hw-id-token'))

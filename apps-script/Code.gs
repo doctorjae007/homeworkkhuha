@@ -22,6 +22,7 @@ const SHEETS = {
   rooms: { name: 'Rooms', headers: ['roomId', 'subject', 'teacher', 'classroom', 'studentIds', 'passwordHash', 'createdAt'] },
   assignments: { name: 'Assignments', headers: ['assignmentId', 'roomId', 'title', 'description', 'dueDate', 'images', 'createdAt'] },
   submissions: { name: 'Submissions', headers: ['assignmentId', 'studentId', 'submitted', 'updatedAt'] },
+  teachers: { name: 'Teachers', headers: ['email', 'name', 'addedAt'] },
 };
 
 // ---------- ติดตั้งครั้งแรก ----------
@@ -83,7 +84,13 @@ function json_(obj) {
 
 // ---------- Sheet helpers ----------
 function sheet_(key) {
-  const sh = ss_().getSheetByName(SHEETS[key].name);
+  let sh = ss_().getSheetByName(SHEETS[key].name);
+  if (!sh && key === 'teachers') {
+    sh = ss_().insertSheet(SHEETS.teachers.name);
+    sh.appendRow(SHEETS.teachers.headers);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, 3).setFontWeight('bold');
+  }
   if (!sh) throw new Error('ไม่พบชีต ' + SHEETS[key].name + ' — กรุณารันฟังก์ชัน setup ก่อน');
   return sh;
 }
@@ -232,18 +239,63 @@ const ACTIONS = {
   /** ค่าตั้งที่หน้าเว็บต้องรู้ */
   config: function () {
     const props = PropertiesService.getScriptProperties();
-    return { requireCode: !!props.getProperty('CREATE_CODE'), lockTeacher: teacherLocked_() };
+    const clientId = googleClientId_();
+    return {
+      requireCode: !!props.getProperty('CREATE_CODE') && !clientId,
+      lockTeacher: teacherLocked_(),
+      googleClientId: clientId,
+    };
   },
 
   /** ตรวจรหัสเข้าหน้า "สำหรับครู" (รหัสครู CREATE_CODE หรือรหัสแอดมิน) */
   verifyTeacher: function (p) {
-    requireTeacher_(p.code);
+    requireTeacher_(p, true);
     return { ok: true, admin: isAdmin_(p.code) };
+  },
+
+  /** ครูที่ล็อกอินด้วย Google อยู่ตอนนี้ — { email, name, allowed, admin } */
+  whoami: function (p) {
+    if (!p.idToken) throw new Error('กรุณาเข้าสู่ระบบด้วยบัญชี Google');
+    return teacherOf_(p.idToken);
+  },
+
+  /** รายชื่ออีเมลครูที่เข้าใช้ได้ (แอดมินเท่านั้น) */
+  listTeachers: function (p) {
+    requireAdmin_(p);
+    return {
+      admins: adminEmails_(),
+      teachers: rows_('teachers').filter(function (t) { return t.email; }).map(function (t) {
+        return { email: String(t.email).trim().toLowerCase(), name: String(t.name || ''), addedAt: iso_(t.addedAt) };
+      }),
+    };
+  },
+
+  addTeacher: function (p) {
+    requireAdmin_(p);
+    const email = String(p.email || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('อีเมลไม่ถูกต้อง');
+    return withLock_(function () {
+      const exists = rows_('teachers').some(function (t) { return String(t.email).trim().toLowerCase() === email; });
+      if (exists) throw new Error('มีอีเมลนี้อยู่แล้ว');
+      sheet_('teachers').appendRow([email, String(p.name || '').trim(), new Date()]);
+      return { ok: true };
+    });
+  },
+
+  removeTeacher: function (p) {
+    requireAdmin_(p);
+    const email = String(p.email || '').trim().toLowerCase();
+    return withLock_(function () {
+      const t = rows_('teachers').filter(function (x) { return String(x.email).trim().toLowerCase() === email; })[0];
+      if (!t) throw new Error('ไม่พบอีเมลนี้');
+      sheet_('teachers').deleteRow(t._row);
+      return { ok: true };
+    });
   },
 
   /** เพิ่มรายชื่อนักเรียนเข้าชีต Students — students: [{no, name, code}] */
   addStudents: function (p) {
-    requireCreateCode_(p.createCode);
+    requireTeacher_(p, false);
     const classroom = String(p.classroom || '').trim();
     if (!classroom) throw new Error('กรุณาใส่ชื่อห้องเรียน');
     const list = (p.students || []).filter(function (s) { return String(s.name || '').trim(); });
@@ -279,7 +331,7 @@ const ACTIONS = {
   },
 
   removeStudent: function (p) {
-    requireCreateCode_(p.createCode);
+    requireTeacher_(p, false);
     return withLock_(function () {
       const target = rows_('students').filter(function (r) {
         const classroom = String(r['ห้อง']).trim();
@@ -294,7 +346,7 @@ const ACTIONS = {
   },
 
   listRooms: function (p) {
-    requireTeacher_(p.code);
+    requireTeacher_(p, true);
     const counts = {};
     rows_('assignments').forEach(function (a) { counts[a.roomId] = (counts[a.roomId] || 0) + 1; });
     return rows_('rooms').map(function (r) {
@@ -334,7 +386,7 @@ const ACTIONS = {
   },
 
   createRoom: function (p) {
-    requireCreateCode_(p.createCode);
+    requireTeacher_(p, false);
     if (!p.subject) throw new Error('กรุณาใส่ชื่อวิชา');
     if (!p.password || String(p.password).length < 4) throw new Error('รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร');
     return withLock_(function () {
@@ -511,23 +563,72 @@ const ACTIONS = {
   },
 };
 
-/** ถ้าตั้ง CREATE_CODE ไว้ ต้องใส่รหัสนี้จึงจะสร้างห้อง/เพิ่มรายชื่อได้ */
-/** หน้า "สำหรับครู" ล็อกเมื่อมีการตั้ง CREATE_CODE หรือ ADMIN_PASSWORD อย่างใดอย่างหนึ่ง */
+// ---------- สิทธิ์ครู ----------
+// GOOGLE_CLIENT_ID  : OAuth Client ID (ตั้งแล้ว = ครูต้องล็อกอินด้วย Google และอีเมลต้องอยู่ในชีต Teachers)
+// ADMIN_EMAIL       : อีเมลแอดมิน (คั่นด้วย , ได้หลายอีเมล) — จัดการรายชื่อครูได้
+// ADMIN_PASSWORD    : รหัสแอดมิน ใช้แทนรหัสห้อง/สิทธิ์ครูได้ทุกที่
+// CREATE_CODE       : รหัสครูแบบเดิม (ใช้เมื่อไม่ได้ตั้ง GOOGLE_CLIENT_ID)
+function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
+function googleClientId_() { return prop_('GOOGLE_CLIENT_ID').trim(); }
+function adminEmails_() {
+  return prop_('ADMIN_EMAIL').toLowerCase().split(/[\s,;]+/).filter(function (x) { return x; });
+}
+
 function teacherLocked_() {
-  const props = PropertiesService.getScriptProperties();
-  return !!(props.getProperty('CREATE_CODE') || props.getProperty('ADMIN_PASSWORD'));
+  return !!(googleClientId_() || prop_('CREATE_CODE') || prop_('ADMIN_PASSWORD'));
 }
 
-function requireTeacher_(given) {
-  if (!teacherLocked_() || isAdmin_(given)) return;
-  const code = PropertiesService.getScriptProperties().getProperty('CREATE_CODE');
-  if (!code || String(given || '').trim() !== code) throw new Error('รหัสครูไม่ถูกต้อง');
+/** ตรวจ Google ID token กับ Google แล้วคืน { email, name } (จำผลไว้ 10 นาที) */
+function verifyIdToken_(idToken) {
+  const cache = CacheService.getScriptCache();
+  const key = 'tok:' + hash_(idToken).slice(0, 40);
+  const hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken), { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('การเข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่');
+  const info = JSON.parse(res.getContentText());
+  if (info.aud !== googleClientId_()) throw new Error('การเข้าสู่ระบบไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่');
+  if (String(info.email_verified) !== 'true' || !info.email) throw new Error('บัญชีนี้ยังไม่ยืนยันอีเมล');
+  const who = { email: String(info.email).toLowerCase(), name: info.name || '' };
+  const ttl = Math.min(600, Number(info.exp) - Math.floor(Date.now() / 1000));
+  if (ttl > 30) cache.put(key, JSON.stringify(who), ttl);
+  return who;
 }
 
-function requireCreateCode_(given) {
-  if (isAdmin_(given)) return;
-  const code = PropertiesService.getScriptProperties().getProperty('CREATE_CODE');
-  if (code && String(given || '').trim() !== code) throw new Error('รหัสครูไม่ถูกต้อง');
+function teacherOf_(idToken) {
+  if (!googleClientId_()) throw new Error('ยังไม่ได้ตั้งค่าการเข้าสู่ระบบด้วย Google');
+  const who = verifyIdToken_(idToken);
+  const admin = adminEmails_().indexOf(who.email) >= 0;
+  const row = rows_('teachers').filter(function (t) { return String(t.email).trim().toLowerCase() === who.email; })[0];
+  return { email: who.email, name: (row && row.name) || who.name, allowed: admin || !!row, admin: admin };
+}
+
+/**
+ * ต้องเป็นครู: รหัสแอดมิน หรือ (ถ้าตั้ง GOOGLE_CLIENT_ID) ล็อกอิน Google ด้วยอีเมลที่ได้รับสิทธิ์
+ * ถ้าไม่ได้ตั้ง Google ใช้รหัสครู CREATE_CODE แบบเดิม
+ * strict = true สำหรับการดูรายการห้อง (ล็อกเมื่อมี ADMIN_PASSWORD อย่างเดียวด้วย)
+ */
+function requireTeacher_(p, strict) {
+  if (isAdmin_(p.code) || isAdmin_(p.createCode)) return;
+  if (googleClientId_()) {
+    if (!p.idToken) throw new Error('กรุณาเข้าสู่ระบบด้วยบัญชี Google ของครู');
+    const t = teacherOf_(p.idToken);
+    if (!t.allowed) throw new Error('อีเมล ' + t.email + ' ยังไม่ได้รับสิทธิ์ครู กรุณาติดต่อแอดมิน');
+    return;
+  }
+  const code = prop_('CREATE_CODE');
+  const given = String(p.code || p.createCode || '').trim();
+  if (code) {
+    if (given !== code) throw new Error('รหัสครูไม่ถูกต้อง');
+    return;
+  }
+  if (strict && prop_('ADMIN_PASSWORD')) throw new Error('รหัสครูไม่ถูกต้อง');
+}
+
+function requireAdmin_(p) {
+  if (isAdmin_(p.code)) return;
+  if (googleClientId_() && p.idToken && teacherOf_(p.idToken).admin) return;
+  throw new Error('เฉพาะแอดมินเท่านั้น');
 }
 
 function deleteAssignmentRows_(a) {

@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import GoogleSignIn, { googleSignOut } from '../components/GoogleSignIn'
 import { Button, Card, Empty, ErrorBox, Icon, Layout, Section, Spinner, SubjectMark, inputCls } from '../components/ui'
-import { call, getTeacherCode, setTeacherCode } from '../lib/api'
+import { call, getIdToken, getTeacherCode, setIdToken, setTeacherCode } from '../lib/api'
+
+const AUTH_ERR = /รหัสครู|เข้าสู่ระบบ|สิทธิ์|แอดมิน/
 
 export default function Home() {
+  const nav = useNavigate()
   const [code, setCode] = useState(getTeacherCode)
+  const [config, setConfig] = useState(null)
+  const [me, setMe] = useState(null) // { email, name, admin } หรือ { admin } เมื่อใช้รหัส
+  const [useCode, setUseCode] = useState(false)
   const [state, setState] = useState({ rooms: null, error: null, loading: true, locked: false })
   const { rooms, error, loading } = state
 
@@ -14,49 +21,86 @@ export default function Home() {
       const rooms = await call('listRooms', { code: c })
       setTeacherCode(c)
       setState({ rooms, error: null, loading: false, locked: false })
+      if (getIdToken()) call('whoami').then(setMe, () => {})
+      else if (c) call('verifyTeacher', { code: c }).then(setMe, () => {})
     } catch (e) {
-      const bad = /รหัสครู/.test(e.message)
+      const bad = AUTH_ERR.test(e.message)
       if (bad) setTeacherCode('')
-      setState({ rooms: null, error: bad && !c ? null : e, loading: false, locked: bad })
+      // หมดอายุ/ไม่ถูกต้อง → ล้าง token ให้ล็อกอินใหม่ (แต่คงข้อความ "ยังไม่ได้รับสิทธิ์" ไว้ให้เห็น)
+      if (bad && !/สิทธิ์ครู/.test(e.message)) setIdToken('')
+      const quiet = bad && !c && !getIdToken() && !/สิทธิ์ครู/.test(e.message)
+      setState({ rooms: null, error: quiet ? null : e, loading: false, locked: bad })
     }
   }
   const reload = () => load()
   useEffect(() => {
+    call('config').then(setConfig, () => setConfig({}))
     load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const signIn = (token) => {
+    setIdToken(token)
+    setUseCode(false)
+    load('')
+  }
+  const signOut = () => {
+    setIdToken('')
+    setTeacherCode('')
+    googleSignOut()
+    nav('/')
+  }
+
   const [q, setQ] = useState('')
   const shown = (rooms || []).filter(
     (r) => !q || [r.subject, r.teacher, r.classroom].some((v) => String(v || '').toLowerCase().includes(q.toLowerCase())),
   )
 
-  if (state.locked)
+  if (state.locked) {
+    const google = config?.googleClientId && !useCode
     return (
       <Layout back="/" title="สำหรับครู">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            load(code.trim())
-          }}
-          className="mx-auto mt-6 max-w-sm"
-        >
+        <div className="mx-auto mt-6 max-w-sm">
           <Card className="space-y-4 text-center">
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600">
               <Icon name="lock" className="h-6 w-6" />
             </span>
             <div>
               <h2 className="text-xl font-bold text-neutral-900">สำหรับครูเท่านั้น</h2>
-              <p className="mt-1 text-sm text-neutral-600">ใส่รหัสครูเพื่อดูห้องเรียนทั้งหมด</p>
+              <p className="mt-1 text-sm text-neutral-600">
+                {google ? 'เข้าสู่ระบบด้วยบัญชี Google ที่แอดมินเพิ่มไว้' : config?.googleClientId ? 'ใส่รหัสแอดมิน' : 'ใส่รหัสครูเพื่อดูห้องเรียนทั้งหมด'}
+              </p>
             </div>
-            <input autoFocus type="password" className={inputCls} placeholder="รหัสครู" value={code} onChange={(e) => setCode(e.target.value)} />
+            {!config ? (
+              <Spinner />
+            ) : google ? (
+              <GoogleSignIn clientId={config.googleClientId} onToken={signIn} />
+            ) : (
+              <form
+                className="space-y-3"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  load(code.trim())
+                }}
+              >
+                <input autoFocus type="password" className={inputCls} placeholder={config.googleClientId ? 'รหัสแอดมิน' : 'รหัสครู'} value={code} onChange={(e) => setCode(e.target.value)} />
+                <Button className="w-full py-3" disabled={!code.trim() || loading}>
+                  {loading ? 'กำลังตรวจสอบ...' : 'เข้าสู่หน้าครู'}
+                </Button>
+              </form>
+            )}
             <ErrorBox error={error} />
-            <Button className="w-full py-3" disabled={!code.trim() || loading}>
-              {loading ? 'กำลังตรวจสอบ...' : 'เข้าสู่หน้าครู'}
-            </Button>
+            {loading && google && <p className="text-sm text-neutral-500">กำลังตรวจสอบสิทธิ์...</p>}
+            {config?.googleClientId && (
+              <button type="button" onClick={() => setUseCode((v) => !v)} className="text-sm text-neutral-500 hover:text-indigo-600 hover:underline">
+                {useCode ? 'กลับไปเข้าสู่ระบบด้วย Google' : 'ใช้รหัสแอดมินแทน'}
+              </button>
+            )}
           </Card>
-        </form>
+        </div>
       </Layout>
     )
+  }
 
   return (
     <Layout
@@ -68,6 +112,29 @@ export default function Home() {
         </Link>
       }
     >
+      {me && (
+        <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm shadow-indigo-900/5">
+          <span className="min-w-0 flex-1 truncate text-neutral-700">
+            {me.email ? (
+              <>
+                เข้าสู่ระบบเป็น <span className="font-semibold text-neutral-900">{me.name || me.email}</span>
+                {me.name && <span className="text-neutral-500"> · {me.email}</span>}
+              </>
+            ) : (
+              'เข้าสู่ระบบด้วยรหัส'
+            )}
+            {me.admin && <span className="ml-1.5 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700">แอดมิน</span>}
+          </span>
+          {me.admin && (
+            <Link to="/teachers" className="rounded-lg bg-indigo-50 px-2.5 py-1.5 font-medium text-indigo-700 hover:bg-indigo-100">
+              จัดการครู
+            </Link>
+          )}
+          <button onClick={signOut} className="rounded-lg px-2.5 py-1.5 font-medium text-neutral-600 hover:bg-neutral-100">
+            ออกจากระบบ
+          </button>
+        </div>
+      )}
 
       <Section
         title="ห้องเรียน"
