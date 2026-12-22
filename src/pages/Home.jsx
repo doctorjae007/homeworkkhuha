@@ -52,9 +52,14 @@ export default function Home() {
   }
 
   const [q, setQ] = useState('')
+  const [showOthers, setShowOthers] = useState(false)
   const shown = (rooms || []).filter(
     (r) => !q || [r.subject, r.teacher, r.classroom].some((v) => String(v || '').toLowerCase().includes(q.toLowerCase())),
   )
+  // ล็อกอินด้วย Google → แยก "วิชาของฉัน" กับ "ห้องของครูท่านอื่น"; ใช้รหัส → แสดงทั้งหมด
+  const signedIn = !!me?.email
+  const mine = signedIn ? shown.filter((r) => r.mine) : shown
+  const others = signedIn ? shown.filter((r) => !r.mine) : []
 
   if (state.locked) {
     const google = config?.googleClientId && !useCode
@@ -137,7 +142,7 @@ export default function Home() {
       )}
 
       <Section
-        title="ห้องเรียน"
+        title={signedIn ? 'วิชาของฉัน' : 'ห้องเรียน'}
         action={
           <Link to="/students" className="text-sm font-medium text-indigo-600 hover:underline">
             รายชื่อนักเรียน
@@ -150,28 +155,53 @@ export default function Home() {
         <ErrorBox error={error} onRetry={reload} />
         {loading && !rooms ? (
           <Spinner />
-        ) : shown.length === 0 ? (
-          <Empty>{rooms?.length ? 'ไม่พบห้องที่ค้นหา' : 'ยังไม่มีห้อง — กด “สร้างห้อง” เพื่อเริ่มต้น'}</Empty>
+        ) : mine.length === 0 ? (
+          <Empty>
+            {q
+              ? 'ไม่พบวิชาที่ค้นหา'
+              : signedIn
+                ? 'ยังไม่มีวิชาที่คุณสร้าง — กด “สร้างห้อง” เพื่อเริ่มต้น'
+                : 'ยังไม่มีห้อง — กด “สร้างห้อง” เพื่อเริ่มต้น'}
+          </Empty>
         ) : (
-          <Card className="divide-y divide-neutral-100 p-0">
-            {shown.map((r) => (
-              <Link key={r.roomId} to={`/room/${r.roomId}`} className="group flex items-center gap-3 px-4 py-3.5 first:rounded-t-2xl last:rounded-b-2xl hover:bg-indigo-50/40">
-                <SubjectMark name={r.subject} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-base font-semibold text-neutral-900">{r.subject}</p>
-                  <p className="truncate text-sm text-neutral-600">
-                    {[r.classroom, r.teacher && `ครู${r.teacher.replace(/^ครู/, '')}`, `${r.studentCount} คน`].filter(Boolean).join(' · ')}
-                  </p>
-                </div>
-                {r.assignmentCount > 0 && (
-                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-sm font-medium text-indigo-600">{r.assignmentCount} งาน</span>
-                )}
-                <Icon name="chevron" className="h-4 w-4 text-neutral-400 group-hover:text-indigo-600" />
-              </Link>
-            ))}
-          </Card>
+          <RoomList rooms={mine} />
         )}
       </Section>
+
+      {signedIn && others.length > 0 && (
+        <div className="mt-6">
+          <button
+            type="button"
+            onClick={() => setShowOthers((v) => !v)}
+            className="flex w-full items-center gap-2 rounded-xl px-1 py-2 text-left text-base font-semibold text-neutral-700 hover:text-indigo-700"
+          >
+            <Icon name="chevron" className={'h-4 w-4 transition-transform ' + (showOthers || q ? 'rotate-90' : '')} />
+            ห้องของครูท่านอื่น
+            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-sm font-medium text-neutral-600">{others.length}</span>
+          </button>
+          {(showOthers || q) && <RoomList rooms={others} className="mt-2" />}
+        </div>
+      )}
     </Layout>
+  )
+}
+
+function RoomList({ rooms, className = '' }) {
+  return (
+    <Card className={'divide-y divide-neutral-100 p-0 ' + className}>
+      {rooms.map((r) => (
+        <Link key={r.roomId} to={`/room/${r.roomId}`} className="group flex items-center gap-3 px-4 py-3.5 first:rounded-t-2xl last:rounded-b-2xl hover:bg-indigo-50/40">
+          <SubjectMark name={r.subject} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-base font-semibold text-neutral-900">{r.subject}</p>
+            <p className="truncate text-sm text-neutral-600">
+              {[r.classroom, r.teacher && `ครู${r.teacher.replace(/^ครู/, '')}`, `${r.studentCount} คน`].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+          {r.assignmentCount > 0 && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-sm font-medium text-indigo-600">{r.assignmentCount} งาน</span>}
+          <Icon name="chevron" className="h-4 w-4 text-neutral-400 group-hover:text-indigo-600" />
+        </Link>
+      ))}
+    </Card>
   )
 }

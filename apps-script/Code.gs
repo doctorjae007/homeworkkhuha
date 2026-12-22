@@ -19,7 +19,7 @@ function ss_() {
 
 const SHEETS = {
   students: { name: 'Students', headers: ['ห้อง', 'เลขที่', 'ชื่อ-สกุล', 'รหัสนักเรียน'] },
-  rooms: { name: 'Rooms', headers: ['roomId', 'subject', 'teacher', 'classroom', 'studentIds', 'passwordHash', 'createdAt'] },
+  rooms: { name: 'Rooms', headers: ['roomId', 'subject', 'teacher', 'classroom', 'studentIds', 'passwordHash', 'createdAt', 'ownerEmail'] },
   assignments: { name: 'Assignments', headers: ['assignmentId', 'roomId', 'title', 'description', 'dueDate', 'images', 'createdAt'] },
   submissions: { name: 'Submissions', headers: ['assignmentId', 'studentId', 'submitted', 'updatedAt'] },
   teachers: { name: 'Teachers', headers: ['email', 'name', 'addedAt'] },
@@ -347,6 +347,8 @@ const ACTIONS = {
 
   listRooms: function (p) {
     requireTeacher_(p, true);
+    const me = currentTeacher_(p);
+    const myName = me ? normName_(me.name) : '';
     const counts = {};
     rows_('assignments').forEach(function (a) { counts[a.roomId] = (counts[a.roomId] || 0) + 1; });
     return rows_('rooms').map(function (r) {
@@ -354,6 +356,9 @@ const ACTIONS = {
       o.assignmentCount = counts[r.roomId] || 0;
       o.studentCount = o.studentIds.length;
       delete o.studentIds;
+      const owner = String(r.ownerEmail || '').trim().toLowerCase();
+      // ห้องของฉัน: สร้างตอนล็อกอินด้วยอีเมลนี้ หรือห้องเก่าที่ไม่มีอีเมลแต่ชื่อครูตรงกับชื่อในรายชื่อครู
+      o.mine = !!me && (owner ? owner === me.email : !!myName && normName_(r.teacher) === myName);
       return o;
     }).reverse();
   },
@@ -388,6 +393,7 @@ const ACTIONS = {
   createRoom: function (p) {
     requireTeacher_(p, false);
     if (!p.subject) throw new Error('กรุณาใส่ชื่อวิชา');
+    const me = currentTeacher_(p);
     if (!p.password || String(p.password).length < 4) throw new Error('รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร');
     return withLock_(function () {
       const room = {
@@ -398,8 +404,11 @@ const ACTIONS = {
         studentIds: JSON.stringify(p.studentIds || []),
         passwordHash: hash_(p.password),
         createdAt: new Date(),
+        ownerEmail: me ? me.email : '',
       };
-      sheet_('rooms').appendRow(toRow_('rooms', room));
+      const sh = sheet_('rooms');
+      if (!sh.getRange(1, 8).getValue()) sh.getRange(1, 8).setValue('ownerEmail').setFontWeight('bold');
+      sh.appendRow(toRow_('rooms', room));
       return { roomId: room.roomId };
     });
   },
@@ -415,6 +424,7 @@ const ACTIONS = {
         studentIds: p.studentIds ? JSON.stringify(p.studentIds) : r.studentIds,
         passwordHash: p.newPassword ? hash_(p.newPassword) : r.passwordHash,
         createdAt: r.createdAt,
+        ownerEmail: r.ownerEmail,
       };
       sheet_('rooms').getRange(r._row, 1, 1, SHEETS.rooms.headers.length).setValues([toRow_('rooms', next)]);
       return { ok: true };
@@ -623,6 +633,16 @@ function requireTeacher_(p, strict) {
     return;
   }
   if (strict && prop_('ADMIN_PASSWORD')) throw new Error('รหัสครูไม่ถูกต้อง');
+}
+
+/** ครูที่ล็อกอินด้วย Google อยู่ (ไม่มี = null) */
+function currentTeacher_(p) {
+  if (!googleClientId_() || !p.idToken) return null;
+  try { return teacherOf_(p.idToken); } catch (e) { return null; }
+}
+
+function normName_(n) {
+  return String(n || '').replace(/^\s*ครู/, '').replace(/\s+/g, '').toLowerCase();
 }
 
 function requireAdmin_(p) {

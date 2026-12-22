@@ -97,7 +97,7 @@ async function demo(action, p) {
   }
   const subSet = (aid) =>
     Object.fromEntries(db.submissions.filter((s) => s.assignmentId === aid && s.submitted).map((s) => [s.studentId, s.updatedAt]))
-  const pub = ({ passwordHash, ...r }) => r
+  const pub = ({ passwordHash, ownerEmail, ...r }) => r
   const subOf = (sid) =>
     Object.fromEntries(db.submissions.filter((s) => s.studentId === sid && s.submitted).map((s) => [s.assignmentId, s.updatedAt]))
 
@@ -189,12 +189,18 @@ async function demo(action, p) {
       return db.students.filter((s) => !p.classroom || s.classroom === p.classroom)
     case 'listRooms':
       teacher()
-      return db.rooms
+      {
+        const me = p.idToken ? who() : null
+        const norm = (n) => String(n || '').replace(/^\s*ครู/, '').replace(/\s+/g, '').toLowerCase()
+        const myName = me ? norm(me.name) : ''
+        return db.rooms
         .map((r) => {
           const { studentIds, ...o } = pub(r)
-          return { ...o, studentCount: studentIds.length, assignmentCount: db.assignments.filter((a) => a.roomId === r.roomId).length }
+          const mine = !!me && (r.ownerEmail ? r.ownerEmail === me.email : !!myName && norm(r.teacher) === myName)
+          return { ...o, mine, studentCount: studentIds.length, assignmentCount: db.assignments.filter((a) => a.roomId === r.roomId).length }
         })
         .reverse()
+      }
     case 'getRoom': {
       const r = pub(room(p.roomId))
       const ids = new Set(r.studentIds)
@@ -216,6 +222,7 @@ async function demo(action, p) {
       const r = {
         roomId: uid('r'), subject: p.subject.trim(), teacher: (p.teacher || '').trim(), classroom: p.classroom || '',
         studentIds: p.studentIds || [], passwordHash: await hash(p.password), createdAt: new Date().toISOString(),
+        ownerEmail: p.idToken ? who().email : '',
       }
       db.rooms.push(r)
       save(db)
