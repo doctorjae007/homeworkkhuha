@@ -16,6 +16,16 @@ export function StudentSearch() {
   const nav = useNavigate()
   const { data: students, loading, error, reload } = useApi('listStudents', {})
   const [q, setQ] = useState('')
+  // ห้องเรียนจัดกลุ่มตามระดับชั้น เช่น ม.1 → [ม.1/1, ม.1/2]
+  const grades = useMemo(() => {
+    const count = {}
+    ;(students || []).forEach((s) => (count[s.classroom] = (count[s.classroom] || 0) + 1))
+    const g = {}
+    Object.keys(count)
+      .sort((a, b) => a.localeCompare(b, 'th', { numeric: true }))
+      .forEach((c) => (g[c.split('/')[0]] ||= []).push({ classroom: c, count: count[c] }))
+    return Object.entries(g)
+  }, [students])
 
   const results = useMemo(() => {
     const k = norm(q)
@@ -36,7 +46,7 @@ export function StudentSearch() {
     >
       <div className="mb-5">
         <h2 className="text-2xl font-bold tracking-tight text-neutral-900">ดูงานที่ยังไม่ส่ง</h2>
-        <p className="mt-1 text-sm text-neutral-600">พิมพ์ชื่อหรือรหัสนักเรียน แล้วเลือกชื่อ</p>
+        <p className="mt-1 text-sm text-neutral-600">เลือกห้องเรียน แล้วกดชื่อนักเรียน หรือพิมพ์ค้นหาชื่อ</p>
       </div>
       <div className="relative mb-4">
         <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-indigo-600" />
@@ -45,7 +55,26 @@ export function StudentSearch() {
       <ErrorBox error={error} onRetry={reload} />
       {loading && !students ? (
         <Spinner />
-      ) : q.trim() && results.length === 0 ? (
+      ) : !q.trim() ? (
+        <div className="space-y-5">
+          {grades.map(([grade, rooms]) => (
+            <Section key={grade} title={grade}>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {rooms.map((r) => (
+                  <Link
+                    key={r.classroom}
+                    to={`/c/${encodeURIComponent(r.classroom)}`}
+                    className={`rounded-2xl px-4 py-4 transition active:scale-[0.98] ${tint(grade).soft} hover:brightness-95`}
+                  >
+                    <p className="text-2xl font-bold tracking-tight">{r.classroom}</p>
+                    <p className="mt-0.5 text-sm font-medium opacity-80">{r.count} คน</p>
+                  </Link>
+                ))}
+              </div>
+            </Section>
+          ))}
+        </div>
+      ) : results.length === 0 ? (
         <Empty>ไม่พบชื่อนี้ ลองพิมพ์แค่บางส่วนของชื่อ</Empty>
       ) : (
         results.length > 0 && (
@@ -69,6 +98,43 @@ export function StudentSearch() {
           สำหรับครู
         </Link>
       </div>
+    </Layout>
+  )
+}
+
+/** รายชื่อนักเรียนในห้อง: กดชื่อเพื่อดูงานค้าง */
+export function ClassroomStudents() {
+  const { classroom } = useParams()
+  const c = decodeURIComponent(classroom)
+  const { data: students, loading, error, reload } = useApi('listStudents', { classroom: c }, [c])
+  const list = (students || []).slice().sort((a, b) => (Number(a.no) || 999) - (Number(b.no) || 999))
+
+  return (
+    <Layout back="/" title={`ห้อง ${c}`}>
+      <div className="mb-5">
+        <h2 className="text-2xl font-bold tracking-tight text-neutral-900">ห้อง {c}</h2>
+        <p className="mt-1 text-sm text-neutral-600">กดชื่อนักเรียนเพื่อดูงานที่ยังไม่ส่ง</p>
+      </div>
+      <ErrorBox error={error} onRetry={reload} />
+      {loading && !students ? (
+        <Spinner />
+      ) : list.length === 0 ? (
+        <Empty>ยังไม่มีรายชื่อในห้องนี้</Empty>
+      ) : (
+        <Card className="overflow-hidden p-0">
+          <ul className="divide-y divide-neutral-100">
+            {list.map((s) => (
+              <li key={s.id}>
+                <Link to={`/s/${encodeURIComponent(s.id)}`} className="flex items-center gap-3 px-4 py-3.5 hover:bg-indigo-50/40 active:bg-indigo-50">
+                  <span className="w-7 text-right text-sm tabular-nums text-neutral-500">{s.no}</span>
+                  <span className="flex-1 text-base text-neutral-900">{s.name}</span>
+                  <Icon name="chevron" className="h-4 w-4 text-neutral-400" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </Layout>
   )
 }
@@ -111,7 +177,7 @@ export function StudentWork() {
     .sort((x, y) => y.late - x.late || y.pending.length - x.pending.length || x.room.subject.localeCompare(y.room.subject, 'th'))
 
   return (
-    <Layout back="/" title={student.name}>
+    <Layout back={`/c/${encodeURIComponent(student.classroom)}`} title={student.name}>
       <div className="mb-5">
         <h2 className="text-2xl font-bold tracking-tight text-neutral-900">{student.name}</h2>
         <p className="mt-1 text-sm text-neutral-600">
